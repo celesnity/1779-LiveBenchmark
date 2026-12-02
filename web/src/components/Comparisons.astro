@@ -1,0 +1,109 @@
+---
+import { format, type Release, type Result } from '../lib/catalog'
+import { compareRows } from '../lib/ranking.mjs'
+
+interface Props { release: Release; rows: (Result & { score: number; rank: number })[] }
+const { release, rows } = Astro.props
+const metrics = Object.entries(release.metrics).filter(([key]) => rows.some(row => row.metrics[key] !== undefined))
+const topicMetrics = Object.entries(release.topic_metrics).filter(([key]) => rows.some(row => row.topics.some(topic => topic.metrics[key] !== undefined)))
+const topics = [...new Map(rows.flatMap(row => row.topics).map(topic => [topic.id, topic])).values()].sort((a, b) => b.items - a.items || a.id.localeCompare(b.id))
+const outcome = release.metrics[release.primary_metric]
+const durationKeys = ['median-seconds', 'p95-seconds'].filter(key => key in release.metrics && rows.some(row => row.metrics[key] !== undefined))
+const maxScore = outcome.unit === 'percentage' ? 100 : Math.max(1, ...rows.map(row => row.score))
+const chartColors = ['#174de0', '#008279', '#7542ad', '#ba482b', '#32668c', '#89550e']
+const pointColors = new Map(rows.map((row, index) => [row.id, chartColors[index % chartColors.length]]))
+---
+<metric-comparisons class="comparisons">
+  <div class="section-heading comparison-title"><div><h2>Compare model results</h2><p>Explore score differences, trade-offs, and topic performance.</p></div></div>
+  <div class:list={['visual-grid', { single: !durationKeys.length }]}>
+    <section class="panel">
+      <div class="panel-header"><h3>Metric comparison</h3>
+        <label class="field"><span class="sr-only">Comparison metric</span>
+          <select name="metric">{metrics.map(([key, metric]) => <option value={key}>{metric.label}</option>)}</select>
+        </label>
+      </div>
+      {metrics.map(([key, metric], index) => {
+        const ordered = [...rows].sort((a, b) => compareRows({ id: a.id, value: a.metrics[key] }, { id: b.id, value: b.metrics[key] }, 'value', metric.direction))
+        const max = metric.unit === 'percentage' ? 100 : Math.max(1, ...rows.map(row => row.metrics[key] ?? 0))
+        return <ul class="bars" data-view="metric" data-value={key} hidden={index !== 0}>
+          {ordered.map(row => <li>
+            <div><span>{row.name}</span><strong>{format(row.metrics[key], metric)}</strong></div>
+            <div class="bar-track" aria-hidden="true"><span style={`--fill:${100 * (row.metrics[key] ?? 0) / max}%`}></span></div>
+          </li>)}
+        </ul>
+      })}
+    </section>
+    {durationKeys.length > 0 && <section class="panel">
+      <div class="panel-header"><h3>{outcome.unit === 'percentage' ? 'Accuracy' : outcome.label} vs. response time</h3>
+        <label class="field"><span class="sr-only">Response time percentile</span>
+          <select name="duration">{durationKeys.map(key => <option value={key}>{key === 'median-seconds' ? 'Median' : 'P95'}</option>)}</select>
+        </label>
+      </div>
+      {durationKeys.map((key, index) => {
+        const maxTime = Math.ceil(Math.max(1, ...rows.map(row => row.metrics[key] ?? 0)) / 20) * 20
+        const points = rows.filter(row => row.metrics[key] !== undefined)
+        return <div class="scatter-view" data-view="duration" data-value={key} hidden={index !== 0}>
+          <p class="axis-title">{outcome.label}</p>
+          <div class="scatter" aria-label="Accuracy by response time">
+            {[0, 25, 50, 75, 100].map(tick => <span class="y-tick" aria-hidden="true" style={`--pos:${tick}%`}><span>{format(tick * maxScore / 100, outcome).replace('.0', '')}</span></span>)}
+            {[0, 25, 50, 75, 100].map(tick => <span class="x-tick" aria-hidden="true" style={`--pos:${tick}%`}>{Math.round(tick * maxTime / 100)}</span>)}
+            {points.map(row => {
+              const seconds = row.metrics[key]
+              const label = `${row.name} · ${format(row.score, outcome)} · ${format(seconds, release.metrics[key])}`
+              return <button type="button" class="point" title={label} aria-label={label} data-point={label}
+                style={`--x:${100 * seconds / maxTime}%;--y:${100 * row.score / maxScore}%;--point:${pointColors.get(row.id)}`}></button>
+            })}
+          </div>
+          <p class="axis-title x-title">Response time (s)</p>
+          <ul class="chart-legend">{points.map(row => <li><i aria-hidden="true" style={`--point:${pointColors.get(row.id)}`}></i>{row.name}</li>)}</ul>
+          <output class="chart-readout" aria-live="polite"></output>
+        </div>
+      })}
+    </section>}
+  </div>
+  {topicMetrics.length > 0 && <section class="panel topic-panel">
+    <div class="panel-header">
+      <div><h3>Topic comparison</h3>{release.topic_note && <p>{release.topic_note}</p>}</div>
+      <label class="field"><span class="sr-only">Topic metric</span>
+        <select name="topic">{topicMetrics.map(([key, metric]) => <option value={key}>{metric.label}</option>)}</select>
+      </label>
+    </div>
+    {topicMetrics.map(([key, metric], index) => (
+      <div class="table-frame topic-frame" role="region" aria-label="Topic accuracy by model" tabindex="0" data-view="topic" data-value={key} hidden={index !== 0}>
+        <table class="topic-table"><thead><tr>
+          <th scope="col">Topic</th><th scope="col" style="text-transform: capitalize">{release.item_label}</th>{rows.map(row => <th scope="col">{row.name}</th>)}
+        </tr></thead><tbody>
+          {topics.map(topic => <tr>
+            <th scope="row">{topic.label}</th><td>{topic.items}</td>
+            {rows.map(row => {
+              const value = row.topics.find(entry => entry.id === topic.id)?.metrics[key]
+              return <td class="heat" style={value === undefined ? undefined : `--heat:${Math.min(value, 100)}%`}>{value === undefined ? <span aria-label="Unavailable">—</span> : format(value, metric)}</td>
+            })}
+          </tr>)}
+        </tbody></table>
+      </div>
+    ))}
+  </section>}
+</metric-comparisons>
+<script>
+  class MetricComparisons extends HTMLElement {
+    connectedCallback() {
+      this.querySelectorAll<HTMLSelectElement>('select').forEach(select => {
+        select.addEventListener('change', () => {
+          this.querySelectorAll<HTMLElement>('[data-view]').forEach(view => {
+            if (view.dataset.view === select.name) view.hidden = view.dataset.value !== select.value
+          })
+        })
+      })
+      this.querySelectorAll<HTMLButtonElement>('button[data-point]').forEach(button => {
+        const show = () => {
+          const readout = button.closest('.scatter-view')?.querySelector('output')
+          if (readout) readout.textContent = button.dataset.point ?? ''
+        }
+        button.addEventListener('click', show)
+        button.addEventListener('focus', show)
+      })
+    }
+  }
+  customElements.define('metric-comparisons', MetricComparisons)
+</script>

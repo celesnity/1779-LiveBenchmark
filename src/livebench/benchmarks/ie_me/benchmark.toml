@@ -1,0 +1,81 @@
+id = "1779-ie-me"
+title = "1779 IE/ME Reasoning Benchmark"
+description = "How well can models choose an engineering method and carry it through a complete industrial or manufacturing problem?"
+version = "1.0.0"
+dataset = "1779-lab/1779-IE-ME-Reasoning-Benchmark"
+revision = "bff5774f43c8cfd6bfc3a6e6cb1c845e986162e2"
+report = "https://docs.celesnity.com/newcomen/benchmarks/ie-me-reasoning-benchmark/"
+license = "CC BY 4.0"
+prompt_version = "1.0.0"
+ranking_split = "full"
+primary_metric = "whole"
+baseline_protocol = "ieme-published"
+ranking_count_metric = "fully-correct"
+item_label = "questions"
+topic_note = "Accuracy for each engineering topic, using numeric final answers."
+
+[splits.full]
+file = "data.jsonl"
+sha256 = "f98e6f5dfb2d409dcf5c4999e2f10878ffce1eb04a30f8ad3b296668fa6c5de0"
+items = 448
+
+[splits.dev]
+file = "dev.jsonl"
+sha256 = "5c95fc597bd9c7f0c313e1c4a6c32fa9087ba28c6443515cc00cf48c56eb7cce"
+items = 96
+
+[splits.eval]
+file = "eval.jsonl"
+sha256 = "26b4600857b45bbcda41246b77a6afcbb41210ed87b1fe49a28cc29f18565d4f"
+items = 352
+
+[metrics.whole]
+label = "Whole-question accuracy"
+unit = "percentage"
+direction = "higher"
+
+[metrics.fully-correct]
+label = "Fully correct"
+unit = "count"
+direction = "higher"
+
+[metrics.judged-parts]
+label = "Part accuracy · judge"
+unit = "percentage"
+direction = "higher"
+
+[metrics.numeric-parts]
+label = "Part accuracy · numeric"
+unit = "percentage"
+direction = "higher"
+
+[metrics.trap-follows]
+label = "Trap follows"
+unit = "count"
+direction = "lower"
+
+[metrics.median-seconds]
+label = "Median response time"
+unit = "seconds"
+direction = "lower"
+
+[metrics.p95-seconds]
+label = "P95 response time"
+unit = "seconds"
+direction = "lower"
+
+[topic_metrics.whole]
+label = "Whole questions · numeric"
+unit = "percentage"
+direction = "higher"
+
+[topic_metrics.parts]
+label = "Answer parts · numeric"
+unit = "percentage"
+direction = "higher"
+
+[baseline_sha256]
+claude-haiku-5-5 = "e78913507345a2fdcdc1bae535784c2a07b0c122292346470d5a643598311ba7"
+claude-sonnet-5-5 = "7d691c75ad89360173bca5034c59f0a887f3f862604806807e9ad6b38515587f"
+gemma4-e4b = "17324a2034baf0d6adfaa63d0b0f38169b661411df1c8804555c01249b6dfb41"
+gpt-6-luna = "562534b2a53640e5e0d34bd81ced45530b66d9b2e737b77c4675cce48f619e97"

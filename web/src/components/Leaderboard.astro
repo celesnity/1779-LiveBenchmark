@@ -1,0 +1,105 @@
+---
+import Comparisons from './Comparisons.astro'
+import { format, type Release } from '../lib/catalog'
+import { withRanks } from '../lib/ranking.mjs'
+interface Props { release: Release }
+const { release } = Astro.props
+const primary = release.metrics[release.primary_metric]
+const columns = Object.entries(release.metrics).sort(([a], [b]) => a === release.primary_metric ? -1 : b === release.primary_metric ? 1 : 0)
+const protocols = [...new Set([release.active_protocol, ...release.results.map(row => row.protocol)])]
+const defaultProtocol = release.results.some(row => row.protocol === release.active_protocol)
+  ? release.active_protocol : protocols.find(protocol => release.results.some(row => row.protocol === protocol)) ?? release.active_protocol
+const countKey = release.ranking_count_metric
+const resultGroups = protocols.map(protocol => ({
+  protocol,
+  rows: withRanks(release.results.filter(row => row.protocol === protocol).map(row => ({
+    ...row, score: countKey !== null && row.metrics[countKey] !== undefined
+      ? row.metrics[countKey] / row.items * 100 : row.metrics[release.primary_metric],
+  })), primary.direction),
+}))
+---
+<benchmark-board>
+  {protocols.length > 1 && <label class="field protocol">Grading protocol
+    <select name="protocol">{protocols.map(protocol => (
+      <option value={protocol} selected={protocol === defaultProtocol}>{protocol === release.baseline_protocol ? 'Published baseline protocol' : protocol}</option>
+    ))}</select>
+  </label>}
+  {resultGroups.map(({ protocol, rows }) => (
+    <div data-protocol={protocol} hidden={protocol !== defaultProtocol}>
+      {rows.length > 0 ? (
+        <>
+          <div class="table-frame" role="region" aria-label="Model rankings" tabindex="0">
+            <table class="rankings">
+              <caption class="sr-only">Model leaderboard, ranking set of {release.splits[release.ranking_split].items} {release.item_label}</caption>
+              <thead><tr>
+                <th scope="col" aria-sort="ascending"><button type="button" data-key="rank" data-direction="lower">Rank</button></th>
+                <th scope="col"><button type="button" data-key="model" data-direction="lower">Model</button></th>
+                {columns.map(([key, metric]) => (
+                  <th scope="col"><button type="button" data-key={key} data-direction={metric.direction}>{metric.label}</button></th>
+                ))}
+              </tr></thead>
+              <tbody>
+                {rows.map(row => {
+                  const values = { ...row.metrics, [release.primary_metric]: row.score, rank: row.rank, model: row.name, id: row.id }
+                  return <tr data-values={JSON.stringify(values)}>
+                    <td><span class:list={['rank', { first: row.rank === 1 }]}>{row.rank}</span></td>
+                    <th scope="row">
+                      <a href={row.source ?? row.evidence?.grades.url}>{row.name}</a>
+                      <span class="model-provider">{row.provider}{row.origin === 'baseline' ? ' · Published baseline' : ''}</span>
+                      {row.origin === 'submission' && row.evidence && <a class="model-provider" href={row.evidence.responses.url}>Run evidence</a>}
+                    </th>
+                    {columns.map(([key, metric]) => <td class:list={[{ 'primary-score': key === release.primary_metric }]}>
+                      {key === countKey && row.metrics[key] !== undefined
+                        ? `${row.metrics[key]} / ${row.items}`
+                        : row.metrics[key] === undefined ? <span aria-label="Unavailable">—</span> : format(row.metrics[key], metric)}
+                    </td>)}
+                  </tr>
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : <p class="empty">No published model results for this protocol yet.</p>}
+    </div>
+  ))}
+  <slot />
+  <div id="comparisons">
+    {resultGroups.filter(group => group.rows.length > 0).map(({ protocol, rows }) => (
+      <div data-protocol={protocol} hidden={protocol !== defaultProtocol}>
+        <Comparisons {release} {rows} />
+      </div>
+    ))}
+  </div>
+</benchmark-board>
+<script>
+  import { compareRows } from '../lib/ranking.mjs'
+
+  class BenchmarkBoard extends HTMLElement {
+    connectedCallback() {
+      this.querySelector<HTMLSelectElement>('select[name="protocol"]')?.addEventListener('change', event => {
+        const selected = event.target as HTMLSelectElement
+        this.querySelectorAll<HTMLElement>('[data-protocol]').forEach(panel => {
+          panel.hidden = panel.dataset.protocol !== selected.value
+        })
+      })
+      this.querySelectorAll<HTMLButtonElement>('thead button[data-key]').forEach(button => {
+        button.addEventListener('click', () => {
+          const header = button.closest('th')!
+          const table = button.closest('table')!
+          const body = table.tBodies[0]
+          const key = button.dataset.key!
+          const prior = header.getAttribute('aria-sort')
+          const direction = prior === 'ascending' ? 'higher' : prior === 'descending'
+            ? 'lower' : button.dataset.direction === 'lower' ? 'lower' : 'higher'
+          table.querySelector('thead th[aria-sort]')?.removeAttribute('aria-sort')
+          header.setAttribute('aria-sort', direction === 'lower' ? 'ascending' : 'descending')
+          const rows = Array.from(body.rows, row => ({ row, values: JSON.parse(row.dataset.values!) }))
+          rows.sort((a, b) => compareRows(a.values, b.values, key, direction))
+          body.append(...rows.map(entry => entry.row))
+        })
+      })
+    }
+  }
+
+  customElements.define('benchmark-board', BenchmarkBoard)
+</script>

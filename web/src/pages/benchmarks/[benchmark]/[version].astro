@@ -1,0 +1,69 @@
+---
+import Layout from '../../../components/Layout.astro'
+import Leaderboard from '../../../components/Leaderboard.astro'
+import { benchmarkPath, catalog, repo, route, type Release } from '../../../lib/catalog'
+import type { MarkdownInstance } from 'astro'
+
+export function getStaticPaths() {
+  return catalog.map(release => ({
+    params: { benchmark: release.id, version: release.version },
+    props: { release },
+  }))
+}
+
+interface Props { release: Release }
+const { release } = Astro.props
+const content: Partial<Record<string, MarkdownInstance<Record<string, unknown>>>> = import.meta.glob('../../../content/*/*.md', { eager: true })
+const Article = content[`../../../content/${release.id}/${release.version}.md`]?.Content
+const versions = catalog.filter(item => item.id === release.id)
+const items = release.splits[release.ranking_split].items
+const submissions = repo + '/blob/main/CONTRIBUTING.md'
+---
+<Layout title={release.title + ' | 1779 Live Benchmark'} description={release.description}>
+  <section class="hero detail-hero">
+    <div class="shell">
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href={route() + '#benchmarks'}>Benchmarks</a><span aria-hidden="true">/</span><span>{release.id}</span></nav>
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow">1779 Lab · Benchmark release {release.version}</p>
+          <h1>{release.title}</h1>
+          <p class="hero-copy">{release.description}</p>
+          <div class="actions">
+            <a class="button primary" href={`https://huggingface.co/datasets/${release.dataset}`}>Hugging Face dataset</a>
+            <a class="button secondary" href={repo + '#quickstart'}>Run this benchmark</a>
+          </div>
+        </div>
+        <dl class="hero-stats">
+          <div><dt>Ranking set</dt><dd>{items} <small>{release.item_label}</small></dd></div>
+          <div><dt>Dataset license</dt><dd class="license">{release.license}</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+  <div class="section-nav">
+    <div class="shell subnav">
+      <nav aria-label="Benchmark sections"><a href="#leaderboard">Leaderboard</a><a href="#comparisons">Comparisons</a>{Article && <a href="#methodology">Methodology</a>}</nav>
+      {versions.length > 1 && <nav aria-label="Benchmark releases">{versions.map(item => <a aria-current={item.version === release.version ? 'page' : undefined} href={benchmarkPath(item)}>v{item.version}</a>)}</nav>}
+    </div>
+  </div>
+  <div class="shell benchmark-body">
+    <section id="leaderboard">
+      <div class="section-heading">
+        <div>
+          <h2>Leaderboard</h2>
+          <p>Ranked by {release.metrics[release.primary_metric].label.toLowerCase()} across {items} {release.item_label}.</p>
+        </div>
+        <a class="text-link" href={release.report}>Read the release report</a>
+      </div>
+      <Leaderboard {release}>
+      <aside class="submission-note">
+        <div><strong>{release.submission_open ? 'Submit a model result' : 'Official evaluator pending'}</strong>
+          <p>{release.submission_open ? 'Publish a reproducible result through a GitHub pull request.' : 'You can run the benchmark now. Ranked result submissions open when the official evaluator ships.'}</p>
+        </div>
+        <a class="text-link" href={submissions}>Contribution guide</a>
+      </aside>
+      </Leaderboard>
+    </section>
+    {Article && <article class="prose"><Article /></article>}
+  </div>
+</Layout>
