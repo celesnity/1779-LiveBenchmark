@@ -1,0 +1,44 @@
+---
+import Layout from '../components/Layout.astro'
+import { benchmarkPath, catalog, repo } from '../lib/catalog'
+const releases = catalog.filter(item => item.current)
+---
+<Layout title="1779 Live Benchmark | Celesnity" description="Public datasets and model leaderboards for industrial and manufacturing reasoning from 1779 Lab.">
+  <section class="hero catalog-hero">
+    <div class="shell hero-grid">
+      <div>
+        <p class="eyebrow">Public research · 1779 Lab</p>
+        <h1>1779 Live<br />Benchmark</h1>
+        <p class="hero-copy">Public benchmarks for measuring how models reason about industry. Explore the datasets, compare model performance, and run the benchmarks yourself.</p>
+        <div class="actions">
+          <a class="button primary" href="#benchmarks">Explore benchmarks</a>
+          <a class="button secondary" href={repo + '#quickstart'}>Run a benchmark</a>
+        </div>
+      </div>
+      <div class="research-grid" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+  </section>
+  <section id="benchmarks" class="shell catalog-section">
+    <div class="section-heading"><h2>Benchmarks</h2></div>
+    <div class="catalog-list">
+      {releases.map(release => (
+        <article class="catalog-card">
+          <div>
+            <p class="eyebrow light">Release {release.version}</p>
+            <h3><a href={benchmarkPath(release)}>{release.title}</a></h3>
+            <p>{release.description}</p>
+            <div class="actions">
+              <a class="button dark" href={benchmarkPath(release)}>View leaderboard</a>
+              <a class="button outline" href={`https://huggingface.co/datasets/${release.dataset}`}>Hugging Face dataset</a>
+            </div>
+          </div>
+          <dl class="catalog-stats">
+            <div><dt style="text-transform: capitalize">{release.item_label}</dt><dd>{release.splits[release.ranking_split].items}</dd></div>
+            <div><dt>Published results</dt><dd>{release.results.length}</dd></div>
+            <div><dt>Dataset license</dt><dd class="license">{release.license}</dd></div>
+          </dl>
+        </article>
+      ))}
+    </div>
+  </section>
+</Layout>

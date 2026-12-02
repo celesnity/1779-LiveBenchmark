@@ -1,0 +1,45 @@
+---
+import '@fontsource/libre-caslon-display'
+import '@fontsource-variable/inter'
+import '../styles/site.css'
+import { repo, route } from '../lib/catalog'
+
+interface Props { title: string; description: string }
+const { title, description } = Astro.props
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#071735" />
+  <meta name="description" content={description} />
+  <title>{title}</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="shell nav">
+      <a href={route()} class="brand" aria-label="1779 Live Benchmark home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong>Celesnity</strong><span class="brand-divider"></span><span>1779 Lab</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href={route() + '#benchmarks'}>Benchmarks</a>
+        <a href={repo}>GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <div><strong>Celesnity</strong><p>1779 is Celesnity’s research laboratory.</p></div>
+      <nav aria-label="Footer">
+        <a href="https://celesnity.com/1779">About 1779 Lab</a>
+        <a href={repo}>Source code</a>
+        <a href={repo + '/blob/main/CONTRIBUTING.md'}>Contributing</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

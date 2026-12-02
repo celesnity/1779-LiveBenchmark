@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "id": "gpt-6-luna",
+  "selection": {
+    "benchmark": "1779-ie-me",
+    "version": "1.0.0",
+    "split": "full",
+    "dataset_revision": "bff5774f43c8cfd6bfc3a6e6cb1c845e986162e2",
+    "dataset_sha256": "f98e6f5dfb2d409dcf5c4999e2f10878ffce1eb04a30f8ad3b296668fa6c5de0",
+    "prompt_version": "1.0.0"
+  },
+  "model": "gpt-6-luna",
+  "name": "GPT-6 Luna",
+  "provider": "OpenAI",
+  "items": 448,
+  "protocol": "ieme-published",
+  "origin": "baseline",
+  "metrics": {
+    "whole": 26.8,
+    "fully-correct": 120,
+    "judged-parts": 60.7,
+    "numeric-parts": 57.6,
+    "trap-follows": 76,
+    "median-seconds": 23.4,
+    "p95-seconds": 63.43
+  },
+  "topics": [
+    {
+      "id": "2",
+      "label": "Manufacturing processes and plant operations",
+      "items": 5,
+      "metrics": {
+        "parts": 88.2353
+      }
+    },
+    {
+      "id": "3",
+      "label": "Production performance and costs",
+      "items": 31,
+      "metrics": {
+        "whole": 10.3448,
+        "parts": 48.0769
+      }
+    },
+    {
+      "id": "4",
+      "label": "Automation fundamentals",
+      "items": 12,
+      "metrics": {
+        "whole": 10.0,
+        "parts": 41.1765
+      }
+    },
+    {
+      "id": "5",
+      "label": "Control systems for industry",
+      "items": 4,
+      "metrics": {
+        "whole": 25.0,
+        "parts": 53.8462
+      }
+    },
+    {
+      "id": "6",
+      "label": "Sensors, actuators, and control hardware",
+      "items": 21,
+      "metrics": {
+        "whole": 0.0,
+        "parts": 22.5352
+      }
+    },
+    {
+      "id": "7",
+      "label": "Computer-controlled machining (CNC)",
+      "items": 28,
+      "metrics": {
+        "whole": 25.9259,
+        "parts": 64.7059
+      }
+    },
+    {
+      "id": "8",
+      "label": "Robot systems for manufacturing",
+      "items": 22,
+      "metrics": {
+        "whole": 4.5455,
+        "parts": 33.8235
+      }
+    },
+    {
+      "id": "9",
+      "label": "Discrete control and PLCs",
+      "items": 2,
+      "metrics": {
+        "whole": 0.0,
+        "parts": 50.0
+      }
+    },
+    {
+      "id": "10",
+      "label": "Materials movement in factories",
+      "items": 12,
+      "metrics": {
+        "whole": 9.0909,
+        "parts": 47.0588
+      }
+    },
+    {
+      "id": "11",
+      "label": "Manufacturing storage and retrieval",
+      "items": 15,
+      "metrics": {
+        "whole": 0.0,
+        "parts": 31.25
+      }
+    },
+    {
+      "id": "14",
+      "label": "Single-workstation manufacturing cells",
+      "items": 13,
+      "metrics": {
+        "whole": 61.5385,
+        "parts": 83.3333
+      }
+    },
+    {
+      "id": "15",
+      "label": "Manual assembly and line balancing",
+      "items": 100,
+      "metrics": {
+        "whole": 13.5417,
+        "parts": 55.6373
+      }
+    },
+    {
+      "id": "16",
+      "label": "Automated transfer and production lines",
+      "items": 15,
+      "metrics": {
+        "whole": 21.4286,
+        "parts": 51.6129
+      }
+    },
+    {
+      "id": "17",
+      "label": "Assembly automation",
+      "items": 35,
+      "metrics": {
+        "whole": 28.5714,
+        "parts": 58.1197
+      }
+    },
+    {
+      "id": "18",
+      "label": "Part families and cellular production",
+      "items": 27,
+      "metrics": {
+        "whole": 37.5,
+        "parts": 60.6557
+      }
+    },
+    {
+      "id": "19",
+      "label": "Flexible automated production systems",
+      "items": 21,
+      "metrics": {
+        "whole": 31.5789,
+        "parts": 60.7595
+      }
+    },
+    {
+      "id": "20",
+      "label": "Manufacturing quality management",
+      "items": 18,
+      "metrics": {
+        "whole": 16.6667,
+        "parts": 47.1429
+      }
+    },
+    {
+      "id": "21",
+      "label": "Planning and conducting inspections",
+      "items": 19,
+      "metrics": {
+        "whole": 33.3333,
+        "parts": 65.5172
+      }
+    },
+    {
+      "id": "22",
+      "label": "Measurement and inspection equipment",
+      "items": 6,
+      "metrics": {
+        "whole": 16.6667,
+        "parts": 42.1053
+      }
+    },
+    {
+      "id": "24",
+      "label": "Process planning and concurrent product development",
+      "items": 6,
+      "metrics": {
+        "whole": 0.0,
+        "parts": 29.4118
+      }
+    },
+    {
+      "id": "25",
+      "label": "Production scheduling and control",
+      "items": 15,
+      "metrics": {
+        "whole": 46.6667,
+        "parts": 56.1404
+      }
+    },
+    {
+      "id": "26",
+      "label": "Lean operations and just-in-time production",
+      "items": 21,
+      "metrics": {
+        "whole": 4.7619,
+        "parts": 45.0
+      }
+    }
+  ],
+  "source": "https://docs.celesnity.com/newcomen/benchmarks/ie-me-reasoning-benchmark/"
+}
