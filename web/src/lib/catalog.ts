@@ -47,6 +47,7 @@ export type Release = {
   topic_metrics: Record<string, Metric>
   results: Result[]
   current: boolean
+  evaluation_available: boolean
   submission_open: boolean
 }
 

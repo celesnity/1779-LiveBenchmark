@@ -7,6 +7,7 @@ revision = "bff5774f43c8cfd6bfc3a6e6cb1c845e986162e2"
 report = "https://docs.celesnity.com/newcomen/benchmarks/ie-me-reasoning-benchmark/"
 license = "CC BY 4.0"
 prompt_version = "1.0.0"
+response_time_precision = 1
 ranking_split = "full"
 primary_metric = "whole"
 baseline_protocol = "ieme-published"

@@ -57,10 +57,12 @@ const submissions = repo + '/blob/main/CONTRIBUTING.md'
       </div>
       <Leaderboard {release}>
       <aside class="submission-note">
-        <div><strong>{release.submission_open ? 'Submit a model result' : 'Official evaluator pending'}</strong>
-          <p>{release.submission_open ? 'Publish a reproducible result through a GitHub pull request.' : 'You can run the benchmark now. Ranked result submissions open when the official evaluator ships.'}</p>
+        <div><strong>{release.submission_open ? 'Submit a model result' : release.evaluation_available ? 'Score your own run' : 'Official evaluator pending'}</strong>
+          <p>{release.submission_open ? 'Publish a reproducible result through a GitHub pull request.' : release.evaluation_available ? 'Use the CLI to judge saved responses or produce the numeric report. Ranked submissions are pending the official grading procedure.' : 'You can run the benchmark now. Ranked result submissions open when the official evaluator ships.'}</p>
         </div>
-        <a class="text-link" href={submissions}>Contribution guide</a>
+        {release.evaluation_available && !release.submission_open
+          ? <a class="text-link" href={repo + '#score-a-saved-run'}>Scoring instructions</a>
+          : <a class="text-link" href={submissions}>Contribution guide</a>}
       </aside>
       </Leaderboard>
     </section>

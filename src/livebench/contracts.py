@@ -7,6 +7,7 @@ from pydantic import (
     ConfigDict,
     Field,
     HttpUrl,
+    JsonValue,
     NonNegativeFloat,
     NonNegativeInt,
     model_validator,
@@ -45,6 +46,7 @@ class Benchmark(Contract):
     report: HttpUrl
     license: str
     prompt_version: Version
+    response_time_precision: NonNegativeInt | None = None
     ranking_split: Slug
     primary_metric: Slug
     baseline_protocol: Slug
@@ -123,6 +125,19 @@ class TopicResult(Contract):
 class Grade(Contract):
     id: str
     metrics: dict[Slug, NonNegativeFloat]
+    details: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class JudgeProvenance(Contract):
+    settings: ModelSettings
+    prompt_sha256: Digest
+    reference_steps_sha256: Digest | None = None
+
+
+class WorkedSummary(Contract):
+    mean_worked_score: Annotated[float, Field(ge=0, le=1)]
+    verdicts: dict[Literal["complete", "partial", "fail"], NonNegativeInt]
+    review_item_ids: list[str]
 
 
 class Evaluation(Contract):
@@ -134,6 +149,9 @@ class Evaluation(Contract):
     grades: list[Grade]
     metrics: dict[Slug, NonNegativeFloat]
     topics: list[TopicResult] = Field(default_factory=list)
+    source_grades_sha256: Digest | None = None
+    judge: JudgeProvenance | None = None
+    worked_summary: WorkedSummary | None = None
 
 
 class EvidenceFile(Contract):

@@ -53,11 +53,13 @@ class ChatProvider:
         *,
         key: str | None = None,
         workspace: str | None = None,
+        response_time_precision: int | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.settings = settings
         self.client = client
         self.sleep = sleep
+        self.response_time_precision = response_time_precision
         self.headers = {"Authorization": f"Bearer {key}"} if key else {}
         if settings.backend == "anthropic":
             self.headers = {"anthropic-version": "2023-06-01"}
@@ -71,6 +73,7 @@ class ChatProvider:
         body: dict[str, Any] = {
             "model": settings.model,
             "messages": [{"role": "user", "content": prompt}],
+            "stream": False,
         }
         effort = settings.reasoning_effort
         if settings.backend == "openai":
@@ -85,7 +88,6 @@ class ChatProvider:
             if effort:
                 body["output_config"] = {"effort": effort}
             return "messages", body
-        body["stream"] = False
         body["options"] = {"num_ctx": settings.num_ctx, "num_predict": settings.max_output_tokens}
         if effort:
             body["think"] = {"true": True, "false": False}.get(effort, effort)
@@ -105,12 +107,15 @@ class ChatProvider:
                 if result.is_success:
                     try:
                         answer, reason, usage = parse_response(self.settings, result.json())
+                        seconds = time.monotonic() - started
+                        if self.response_time_precision is not None:
+                            seconds = round(seconds, self.response_time_precision)
                         return Response(
                             id=item_id,
                             answer=re.sub(r"<think>.*?</think>", "", answer, flags=re.S).strip(),
                             finish_reason=reason,
                             usage=usage,
-                            seconds=time.monotonic() - started,
+                            seconds=seconds,
                         )
                     except (ValueError, KeyError, TypeError, IndexError, AttributeError):
                         raise ValueError("Provider returned an invalid response") from None

@@ -20,7 +20,8 @@ test('opens the release and compares the published results with a keyboard', asy
   await expect(sonnet).toContainText('74.5%')
   await expect(sonnet).toContainText('40')
   await expect(rankings.getByRole('row')).toHaveCount(5)
-  await expect(page.getByText('Official evaluator pending')).toBeVisible()
+  await expect(page.getByText('Score your own run')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Scoring instructions' })).toBeVisible()
 
   const median = rankings.getByRole('button', { name: 'Median response time' })
   await median.focus()

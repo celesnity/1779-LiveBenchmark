@@ -12,6 +12,8 @@ import httpx
 from filelock import Timeout
 from pydantic import HttpUrl
 
+from livebench.benchmarks.ie_me.judge import evaluate_numeric_run
+from livebench.benchmarks.ie_me.report_judge import ReportJudge
 from livebench.contracts import ModelSettings, Run
 from livebench.datasets import fetch, load_items
 from livebench.evaluation import evaluate_run
@@ -93,11 +95,20 @@ def build_parser() -> argparse.ArgumentParser:
         "--dry-run", action="store_true", help="Verify settings and dataset without inference"
     )
 
-    evaluate = commands.add_parser(
-        "eval", help="Evaluate saved responses with the official evaluator"
-    )
+    evaluate = commands.add_parser("eval", help="Evaluate saved benchmark responses")
     evaluate.add_argument("--run-dir", type=Path, required=True)
     evaluate.add_argument("--dataset-file", type=Path)
+    mode = evaluate.add_mutually_exclusive_group()
+    mode.add_argument("--numeric-only", action="store_true", help="Reproduce the source numeric report")
+    mode.add_argument("--grades-file", type=Path, help="Import source-format judge grades")
+    mode.add_argument("--judge-model", help="Run the leaderboard and worked-answer rubrics")
+    evaluate.add_argument("--judge-backend", choices=ENDPOINTS, default="openai")
+    evaluate.add_argument("--judge-endpoint", help="Override JUDGE_BASE_URL and the backend default")
+    evaluate.add_argument("--judge-reasoning-effort")
+    evaluate.add_argument("--judge-reference-steps", type=Path, help="Reuse or create this reference plan")
+    evaluate.add_argument("--judge-workers", type=int, default=4)
+    evaluate.add_argument("--judge-timeout", type=float, default=180)
+    evaluate.add_argument("--judge-max-output-tokens", type=int, default=8192)
 
     submission = commands.add_parser("submission", help="Prepare and validate result PRs")
     actions = submission.add_subparsers(dest="action", required=True)
@@ -133,7 +144,8 @@ def dispatch(args: argparse.Namespace, registry: Registry) -> int:
             print(f"{manifest.id} {manifest.version}  {splits}  evaluator={status}")
         return 0
     if args.command == "eval":
-        print(evaluate_run(registry, args.run_dir, args.dataset_file))
+        evaluate = evaluate_numeric_run if args.numeric_only else evaluate_run
+        print(evaluate(registry, args.run_dir, args.dataset_file))
         return 0
     if args.command == "submission":
         if args.action == "validate":
@@ -189,6 +201,7 @@ def dispatch(args: argparse.Namespace, registry: Registry) -> int:
             client,
             key=key,
             workspace=os.getenv("ANTHROPIC_WORKSPACE_ID"),
+            response_time_precision=release.manifest.response_time_precision,
         )
         failures = run_benchmark(
             run,
@@ -202,15 +215,61 @@ def dispatch(args: argparse.Namespace, registry: Registry) -> int:
     return int(failures > 0)
 
 
+def evaluate_with_judge(args: argparse.Namespace) -> int:
+    backend = args.judge_backend
+    endpoint = (args.judge_endpoint or os.getenv("JUDGE_BASE_URL") or ENDPOINTS[backend]).rstrip("/")
+    if backend == "ollama":
+        endpoint = endpoint.removesuffix("/v1")
+    if (
+        not args.judge_model.strip()
+        or args.judge_workers < 1
+        or not math.isfinite(args.judge_timeout)
+        or args.judge_timeout <= 0
+        or args.judge_max_output_tokens < 1
+        or (backend == "ollama" and args.judge_max_output_tokens >= 65536)
+    ):
+        raise ValueError("Use a judge model and valid positive worker, timeout and token limits")
+    settings = ModelSettings(
+        backend=backend,
+        model=args.judge_model.strip(),
+        endpoint=HttpUrl(endpoint),
+        reasoning_effort=args.judge_reasoning_effort,
+        adaptive_thinking=backend == "anthropic" and bool(args.judge_reasoning_effort),
+        max_output_tokens=args.judge_max_output_tokens,
+        num_ctx=65536 if backend == "ollama" else None,
+    )
+    safe_endpoint(settings.endpoint)
+    key_name = API_KEYS[backend]
+    key = os.getenv("JUDGE_API_KEY") or os.getenv(key_name)
+    if not key and (backend == "anthropic" or settings.endpoint.host == "api.openai.com"):
+        raise ValueError(f"Set JUDGE_API_KEY or {key_name}")
+    with httpx.Client(timeout=args.judge_timeout) as client:
+        provider = ChatProvider(
+            settings, client, key=key, workspace=os.getenv("ANTHROPIC_WORKSPACE_ID")
+        )
+        evaluator = ReportJudge(
+            settings,
+            provider,
+            args.run_dir,
+            workers=args.judge_workers,
+            reference_steps_file=args.judge_reference_steps,
+        )
+        return dispatch(args, builtin_registry(evaluator=evaluator))
+
+
 def main() -> int:
     args = build_parser().parse_args()
     try:
-        return dispatch(args, builtin_registry())
+        if args.command == "eval" and args.judge_reference_steps and not args.judge_model:
+            raise ValueError("--judge-reference-steps requires --judge-model")
+        if args.command == "eval" and args.judge_model is not None:
+            return evaluate_with_judge(args)
+        return dispatch(args, builtin_registry(args.grades_file if args.command == "eval" else None))
     except Timeout:
         print("Error: another process holds the run directory lock", file=sys.stderr)
     except (ValueError, OSError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
     except KeyboardInterrupt:
-        print("Interrupted. Saved responses will be reused on resume.", file=sys.stderr)
+        print("Interrupted. Saved work will be reused on resume.", file=sys.stderr)
         return 130
     return 1

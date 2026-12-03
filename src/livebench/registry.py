@@ -40,6 +40,11 @@ class Release:
     adapter: DatasetAdapter
     evaluator: Evaluator | None = None
     previous_evaluators: frozenset[tuple[str, str]] = frozenset()
+    ranked_submissions: bool = True
+
+    @property
+    def submission_open(self) -> bool:
+        return self.evaluator is not None and self.ranked_submissions
 
     def selection(self, split: str | None) -> Selection:
         name = split or self.manifest.ranking_split
@@ -69,10 +74,15 @@ class Registry:
         return release
 
 
-def builtin_registry() -> Registry:
+def builtin_registry(
+    grades_file: Path | None = None, *, evaluator: Evaluator | None = None
+) -> Registry:
     from livebench.benchmarks.ie_me.dataset import IEMEDataset
+    from livebench.benchmarks.ie_me.judge import IEMEEvaluator
 
     source = files("livebench.benchmarks.ie_me").joinpath("benchmark.toml")
     manifest = Benchmark.model_validate(tomllib.loads(source.read_text(encoding="utf-8")))
-    release = Release(manifest, IEMEDataset())
+    release = Release(
+        manifest, IEMEDataset(), evaluator or IEMEEvaluator(grades_file), ranked_submissions=False
+    )
     return Registry({(manifest.id, manifest.version): release}, {manifest.id: manifest.version})

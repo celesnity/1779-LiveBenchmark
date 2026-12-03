@@ -2,7 +2,7 @@
 
 Public datasets, model results, and benchmark tooling from [1779 Lab at Celesnity](https://celesnity.com/1779).
 
-The first release is the **1779 IE/ME Reasoning Benchmark v1.0.0**. Its leaderboard covers the full 448 questions and includes four published baselines. You can run the dataset today. Ranked result PRs open when the official evaluator is integrated.
+The first release is the **1779 IE/ME Reasoning Benchmark v1.0.0**. Its leaderboard covers the full 448 questions and includes four published baselines. You can run your model, produce the source numeric report, and score saved responses with a judge you configure. Ranked submissions are pending the official grading procedure.
 
 [Benchmark report](https://docs.celesnity.com/newcomen/benchmarks/ie-me-reasoning-benchmark/) · [Hugging Face dataset](https://huggingface.co/datasets/1779-lab/1779-IE-ME-Reasoning-Benchmark) · [Contributing](CONTRIBUTING.md)
 
@@ -30,11 +30,53 @@ The full run is the default. Set `--split dev` for 96 questions or `--split eval
 
 ```bash
 uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --version 1.0.0 \
-  --backend ollama --model qwen3:8b --out runs/ollama-full
-uv run --locked --no-dev livebench eval --run-dir runs/ollama-full
+  --backend ollama --model gemma4:e4b --workers 4 --num-ctx 65536 \
+  --max-output-tokens 32000 --out runs/gemma4-full
 ```
 
-The runner writes `run.json` and `responses.jsonl` under the output directory. Reuse the command and output directory to resume after an interruption or provider failure. Give a changed model or configuration a new directory. Today `eval` reports that the official evaluator is pending. Keep the completed run for evaluation when the evaluator ships. Then follow [CONTRIBUTING.md](CONTRIBUTING.md) to publish a result.
+The runner writes `run.json` and `responses.jsonl` under the output directory. Reuse the command and output directory to resume after an interruption or provider failure. Give a changed model or configuration a new directory.
+
+The archived hosted runs use four workers, medium reasoning effort, and a 32,000-token output limit. Use the exact model ID, select `--backend openai` or `--backend anthropic`, and pass `--workers 4 --reasoning-effort medium --max-output-tokens 32000`. The Anthropic runs use adaptive thinking, which is enabled by the reasoning-effort option.
+
+## Score a saved run
+
+### Judge with an LLM
+
+Choose a versioned judge model and set `JUDGE_API_KEY` if its endpoint requires authentication. The evaluator reports both [leaderboard accuracy](https://docs.celesnity.com/newcomen/benchmarks/ie-me-reasoning-benchmark/#methodology) and [worked-solution scores](https://huggingface.co/datasets/1779-lab/1779-IE-ME-Reasoning-Benchmark#judging-and-scores).
+
+```bash
+uv run --locked --no-dev livebench eval --run-dir runs/gemma4-full \
+  --judge-backend openai --judge-model YOUR_JUDGE_MODEL \
+  --judge-reference-steps runs/ie-me-full-reference-steps.json
+```
+
+The evaluator creates three to eight key steps for each question from its worked reference, before grading candidate responses. Reuse the same reference plan and judge settings across the models you compare. With no explicit plan path, a plan is shared by runs under the same parent directory for the same release, split, and judge configuration.
+
+- **Leaderboard accuracy.** The [grading prompt](src/livebench/benchmarks/ie_me/judge_prompt.md) checks each answer part independently. A question earns whole-question credit when every requested part is correct. The numeric parser also reports a separate part accuracy check.
+- **Worked score.** The score is `0.4 × final-part score + 0.3 × (method agreement / 2) + 0.3 × step coverage`. The evaluation records each question's score and verdict, the mean worked score on a 0–1 scale, and any items flagged for review.
+- **Trap diagnostic.** The [trap prompt](src/livebench/benchmarks/ie_me/trap_prompt.md) runs separately. The grading prompt receives the references and the candidate response with the trap fields withheld.
+
+Use `--judge-backend anthropic` or `--judge-backend ollama` for those providers. Use `--judge-endpoint` or `JUDGE_BASE_URL` for a custom URL. The command writes `evaluation.json` with the decisions, reasons, judge settings, and checksums of the prompts and reference plan. Rerun with the same configuration to reuse completed judgments in `judge-progress/`.
+
+These evaluations use the `ieme-report-worked-v1` protocol. Published baselines remain in their historical protocol. Ranked submissions are pending a standard judge configuration.
+
+### Run the numeric check or import grades
+
+The numeric report uses the same final-answer parser, relative tolerance, chapter aggregation, and latency statistics as `script/chapter_accuracy.py` and `script/cal_latency.py` in the source benchmark.
+
+```bash
+uv run --locked --no-dev livebench eval --run-dir runs/gemma4-full --numeric-only
+```
+
+This writes `numeric-report.json`. The parser reads the last `Final answer:` block. It compares numeric answer parts in the expected units, with the source handling for fractions and percentages. Only questions with entirely numeric answer keys count toward numeric whole-question accuracy. Use `--dataset-file PATH` to select a local copy of the pinned split.
+
+If you already have source-format judge grades, import them for a completed run:
+
+```bash
+uv run --locked --no-dev livebench eval --run-dir runs/gemma4-full --grades-file grades.json
+```
+
+The grade file is a JSON array with one entry per answer, each containing `id`, `parts_correct`, and `parts_total`. The import checks coverage and part counts, then writes `evaluation.json` with a checksum of the supplied grades.
 
 ## Repository and website
 

@@ -68,8 +68,8 @@ def check_result(result: Result, release: Release) -> None:
         ):
             raise ValueError("Baseline provenance must match the published benchmark report")
         return
-    if release.evaluator is None:
-        raise ValueError("Ranked submissions open when the official evaluator is available")
+    if release.evaluator is None or not release.submission_open:
+        raise ValueError("Ranked submissions open when an official ranking configuration is available")
     approved = release.previous_evaluators | {
         (release.evaluator.protocol, release.evaluator.version)
     }
@@ -98,8 +98,8 @@ def prepare_result(
     with FileLock(directory / ".lock", timeout=0):
         run = read_run(directory)
         release = registry.resolve(run.selection.benchmark, run.selection.version)
-        if release.evaluator is None:
-            raise ValueError("Ranked submissions open when the official evaluator is available")
+        if not release.submission_open:
+            raise ValueError("Ranked submissions open when an official ranking configuration is available")
         if run.selection != release.selection(release.manifest.ranking_split):
             raise ValueError("Only a full ranking-split run is eligible for submission")
         log = directory / "responses.jsonl"
@@ -211,9 +211,12 @@ def export_catalog(registry: Registry, results: Path, output: Path) -> None:
             {
                 **benchmark.model_dump(mode="json"),
                 "current": registry.defaults.get(benchmark.id) == benchmark.version,
-                "submission_open": release.evaluator is not None,
+                "evaluation_available": release.evaluator is not None,
+                "submission_open": release.submission_open,
                 "active_protocol": (
-                    release.evaluator.protocol if release.evaluator else benchmark.baseline_protocol
+                    release.evaluator.protocol
+                    if release.submission_open and release.evaluator
+                    else benchmark.baseline_protocol
                 ),
                 "results": [
                     r.model_dump(mode="json", exclude_none=True) for r in grouped.get(key, [])

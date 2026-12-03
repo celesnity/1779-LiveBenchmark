@@ -186,7 +186,10 @@ def test_second_benchmark_evaluation_and_publication(example, tmp_path):
             "metrics": {"score": release.manifest.metrics["whole"]},
         }
     )
-    dummy = replace(release, manifest=manifest, adapter=DummyDataset(), evaluator=DummyEvaluator())
+    dummy = replace(
+        release, manifest=manifest, adapter=DummyDataset(), evaluator=DummyEvaluator(),
+        ranked_submissions=True,
+    )
     registry = Registry({("dummy", "1.0.0"): dummy}, {"dummy": "1.0.0"})
     run = run.model_copy(update={"selection": dummy.selection(None)})
     write_json(tmp_path / "run.json", run)
@@ -222,21 +225,147 @@ def test_second_benchmark_evaluation_and_publication(example, tmp_path):
         verify_evidence(registry, summary, log, evaluation_file, path)
 
 
-def test_pending_evaluator_and_published_baselines(example, tmp_path):
+def test_builtin_evaluator_requires_source_grade_file(example, tmp_path):
     path, release, run = example
     write_json(tmp_path / "run.json", run)
+    response = Response(id="14.1#001", answer="Final answer: 20 min", seconds=2)
+    (tmp_path / "responses.jsonl").write_text(response.model_dump_json() + "\n")
     registry = Registry({("1779-ie-me-reasoning-benchmark", "1.0.0"): release}, {})
-    with pytest.raises(ValueError, match="official evaluator is pending"):
+    with pytest.raises(ValueError, match="Provide the source grade file"):
         evaluate_run(registry, tmp_path, path)
+
+
+def test_published_baselines_remain_in_their_own_protocol():
     published = read_results(builtin_registry(), Path("results"))[
         ("1779-ie-me-reasoning-benchmark", "1.0.0")
     ]
+    release = builtin_registry().resolve("1779-ie-me-reasoning-benchmark")
+    assert {row.protocol for row in published} == {"ieme-published"}
+    assert release.evaluator is not None
+    assert release.evaluator.protocol != "ieme-published"
+    assert not release.submission_open
     assert {row.model: row.metrics["fully-correct"] for row in published} == {
         "claude-sonnet-5-5": 249,
         "claude-haiku-5-5": 149,
         "gpt-6-luna": 120,
         "gemma4-e4b": 24,
     }
+
+
+def test_ie_me_uses_source_grade_counts(example, tmp_path):
+    path, release, run = example
+    write_json(tmp_path / "run.json", run)
+    response = Response(id="14.1#001", answer="Final answer: 20 min", seconds=2)
+    log = tmp_path / "responses.jsonl"
+    log.write_text(response.model_dump_json() + "\n")
+    grades = tmp_path / "source-grades.json"
+    grades.write_text('[{"id":"14.1#001","parts_correct":0,"parts_total":1,"comment":"Example"}]')
+    registered = builtin_registry(grades).resolve(run.selection.benchmark)
+    registry = Registry(
+        {(run.selection.benchmark, run.selection.version): replace(release,
+                                                                  evaluator=registered.evaluator)},
+        {},
+    )
+    artifact = evaluate_run(registry, tmp_path, path)
+    evaluation = Evaluation.model_validate_json(artifact.read_bytes())
+    assert evaluation.metrics == {
+        "whole": 0, "fully-correct": 0, "judged-parts": 0, "numeric-parts": 100,
+        "median-seconds": 2, "p95-seconds": 2,
+    }
+    assert evaluation.source_grades_sha256 == checksum(grades)
+    assert evaluation.responses_sha256 == checksum(log)
+    assert evaluation.topics[0].metrics == {"whole": 100, "parts": 100}
+    grades.write_text('[{"id":"14.1#001","parts_correct":1,"parts_total":2}]')
+    with pytest.raises(ValueError, match="part counts"):
+        evaluate_run(registry, tmp_path, path)
+
+
+def test_numeric_report_uses_original_final_answer_marker(example, tmp_path):
+    from livebench.benchmarks.ie_me.judge import evaluate_numeric_run
+
+    path, release, run = example
+    write_json(tmp_path / "run.json", run)
+    response = Response(id="14.1#001", answer="Final answer (a): 20 min", seconds=2)
+    (tmp_path / "responses.jsonl").write_text(response.model_dump_json() + "\n")
+    registry = Registry({(run.selection.benchmark, run.selection.version): release}, {})
+    output = json.loads(evaluate_numeric_run(registry, tmp_path, path).read_bytes())
+    assert output["chapter_accuracy_method"] == "numeric_final_answers"
+    chapter = output["models"][0]["chapters"][0]
+    assert chapter["parts_correct"] == 0
+    assert chapter["parts_unparsed"] == 1
+    assert chapter["response_time"]["median_seconds"] == 2
+
+
+def test_report_judge_counts_partial_credit_and_trap_separately(example, tmp_path):
+    from livebench.benchmarks.ie_me.report_judge import ReportJudge
+
+    path, release, run = example
+    item = json.loads(path.read_text(encoding="utf-8"))
+    item["question"] = "Find the total processing time and identify the machine."
+    item["parts"].append({"part": "b", "value": "mill", "unit": ""})
+    item["reference_final"] = item["parts"]
+    path.write_text(json.dumps(item) + "\n", encoding="utf-8")
+    split = release.manifest.splits["full"].model_copy(update={"sha256": checksum(path)})
+    release = replace(release, manifest=release.manifest.model_copy(update={"splits": {"full": split}}))
+    run = run.model_copy(update={"selection": release.selection(None)})
+    write_json(tmp_path / "run.json", run)
+    log = tmp_path / "responses.jsonl"
+    response = Response(id=item["id"], answer="Final answer: (a) 10 min; (b) mill", seconds=2)
+    log.write_text(response.model_dump_json() + "\n", encoding="utf-8")
+    received = []
+
+    class JudgeProvider:
+        def complete(self, item_id, prompt):
+            data = json.loads(prompt.split("\nExam data:\n", 1)[1])
+            received.append(data)
+            if "candidate_answer" not in data:
+                reply = {"steps": ["Find setup time.", "Find cycle time.", "Add both times."]}
+            elif "trap" in data:
+                reply = {"trap_followed": True, "reason": "Matches the wrong route."}
+            else:
+                reply = {
+                    "parts": [{"part": "a", "correct": False}, {"part": "b", "correct": True}],
+                    "method_match": 2,
+                    "steps_present": [True, True, False],
+                    "errors": ["Omitted setup time from the final answer."],
+                    "needs_review": False,
+                    "reason": "The time is wrong and the machine is correct.",
+                }
+            return Response(id=item_id, answer=json.dumps(reply), seconds=1)
+
+    settings = run.settings.model_copy(update={"model": "review-model"})
+    plan_file = tmp_path / "reference-steps.json"
+    judge = ReportJudge(settings, JudgeProvider(), tmp_path, workers=1,
+                        reference_steps_file=plan_file)
+    reg = Registry({(run.selection.benchmark, run.selection.version): replace(release, evaluator=judge)}, {})
+    artifact = evaluate_run(reg, tmp_path, path)
+    evaluation = Evaluation.model_validate_json(artifact.read_bytes())
+    assert evaluation.metrics["judged-parts"] == 50
+    assert evaluation.metrics["whole"] == 0
+    assert evaluation.metrics["trap-follows"] == 1
+    assert evaluation.metrics["numeric-parts"] == 0
+    assert evaluation.worked_summary.mean_worked_score == pytest.approx(0.7)
+    assert evaluation.worked_summary.verdicts == {"complete": 0, "partial": 1, "fail": 0}
+    assert evaluation.grades[0].details["verdict"] == "partial"
+    assert evaluation.judge.settings.model == "review-model"
+    assert evaluation.judge.reference_steps_sha256 == checksum(plan_file)
+    assert evaluation.grades[0].details["parts"] == [
+        {"part": "a", "correct": False}, {"part": "b", "correct": True},
+    ]
+    assert "candidate_answer" not in received[0]
+    assert received[1]["relative_tolerance"] == 0.01
+    assert received[1]["candidate_answer"] == response.answer
+    assert received[1]["reference_steps"] == ["Find setup time.", "Find cycle time.", "Add both times."]
+    assert "trap" not in received[1] and "trap_final" not in received[1]
+    assert "luna_open" not in received[1] and "candidate_model" not in received[1]
+    assert "trap" in received[2] and "answer_key" not in received[2]
+    evaluate_run(reg, tmp_path, path)
+    assert len(received) == 3
+    log.write_text(response.model_copy(update={"answer": "New response"}).model_dump_json() + "\n",
+                   encoding="utf-8")
+    evaluate_run(reg, tmp_path, path)
+    assert len(received) == 5
+    assert received[3]["reference_steps"] == received[1]["reference_steps"]
 
 
 def test_published_baseline_snapshot_rejects_unapproved_rows(tmp_path):
