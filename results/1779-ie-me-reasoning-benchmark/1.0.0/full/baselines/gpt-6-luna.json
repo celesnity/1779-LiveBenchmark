@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "gpt-6-luna",
   "selection": {
-    "benchmark": "1779-ie-me",
+    "benchmark": "1779-ie-me-reasoning-benchmark",
     "version": "1.0.0",
     "split": "full",
     "dataset_revision": "bff5774f43c8cfd6bfc3a6e6cb1c845e986162e2",

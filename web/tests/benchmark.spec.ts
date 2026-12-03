@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-const benchmark = '/benchmarks/1779-ie-me/1.0.0/'
+const benchmark = '/benchmarks/1779-ie-me-reasoning-benchmark/1.0.0/'
+
+test('redirects the previous leaderboard URL', async ({ page }) => {
+  await page.goto('/benchmarks/1779-ie-me/1.0.0/')
+  await expect(page).toHaveURL(benchmark)
+})
 
 test('opens the release and compares the published results with a keyboard', async ({ page }) => {
   await page.goto('/')

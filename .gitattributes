@@ -1,0 +1,2 @@
+# Preserve the published byte hashes on Windows and other platforms.
+results/**/baselines/*.json text eol=lf

@@ -14,7 +14,7 @@ IE/ME leaderboard submissions open when the official evaluator is available. The
 ```bash
 uv run --locked livebench submission prepare \
   --run-dir runs/MY-RUN \
-  --out results/1779-ie-me/1.0.0/full/submissions \
+  --out results/1779-ie-me-reasoning-benchmark/1.0.0/full/submissions \
   --name 'My model' --provider 'My provider' \
   --responses-url "$COMMIT_PINNED_RESPONSES_URL" \
   --grades-url "$COMMIT_PINNED_GRADES_URL"

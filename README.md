@@ -13,8 +13,8 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run 
 ```bash
 uv sync --locked --no-dev
 uv run --locked --no-dev livebench list
-uv run --locked --no-dev livebench fetch 1779-ie-me --version 1.0.0
-uv run --locked --no-dev livebench run 1779-ie-me --split dev \
+uv run --locked --no-dev livebench fetch 1779-ie-me-reasoning-benchmark --version 1.0.0
+uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --split dev \
   --backend ollama --model qwen3:8b --out runs/quickstart --dry-run
 ```
 
@@ -29,7 +29,7 @@ A dry run downloads or reads the selected dataset, verifies the checksum, and va
 The full run is the default. Set `--split dev` for 96 questions or `--split eval` for 352. Those splits are available for local work. Pin `--version 1.0.0` for reproducibility. To reuse an original release file use `--dataset-file PATH`, or use `--offline` after fetching into the Hugging Face cache. See `livebench run --help` for concurrency, timeout, reasoning effort, and token limits.
 
 ```bash
-uv run --locked --no-dev livebench run 1779-ie-me --version 1.0.0 \
+uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --version 1.0.0 \
   --backend ollama --model qwen3:8b --out runs/ollama-full
 uv run --locked --no-dev livebench eval --run-dir runs/ollama-full
 ```

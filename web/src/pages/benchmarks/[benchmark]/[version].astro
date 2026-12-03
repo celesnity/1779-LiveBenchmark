@@ -22,7 +22,7 @@ const submissions = repo + '/blob/main/CONTRIBUTING.md'
 <Layout title={release.title + ' | 1779 Live Benchmark'} description={release.description}>
   <section class="hero detail-hero">
     <div class="shell">
-      <nav class="breadcrumb" aria-label="Breadcrumb"><a href={route() + '#benchmarks'}>Benchmarks</a><span aria-hidden="true">/</span><span>{release.id}</span></nav>
+      <nav class="breadcrumb" aria-label="Breadcrumb"><a href={route() + '#benchmarks'}>Benchmarks</a><span aria-hidden="true">/</span><span aria-current="page">{release.title}</span></nav>
       <div class="hero-grid">
         <div>
           <p class="eyebrow">1779 Lab · Benchmark release {release.version}</p>

@@ -1,4 +1,4 @@
-id = "1779-ie-me"
+id = "1779-ie-me-reasoning-benchmark"
 title = "1779 IE/ME Reasoning Benchmark"
 description = "How well can models choose an engineering method and carry it through a complete industrial or manufacturing problem?"
 version = "1.0.0"
@@ -75,7 +75,7 @@ unit = "percentage"
 direction = "higher"
 
 [baseline_sha256]
-claude-haiku-5-5 = "e78913507345a2fdcdc1bae535784c2a07b0c122292346470d5a643598311ba7"
-claude-sonnet-5-5 = "7d691c75ad89360173bca5034c59f0a887f3f862604806807e9ad6b38515587f"
-gemma4-e4b = "17324a2034baf0d6adfaa63d0b0f38169b661411df1c8804555c01249b6dfb41"
-gpt-6-luna = "562534b2a53640e5e0d34bd81ced45530b66d9b2e737b77c4675cce48f619e97"
+claude-haiku-5-5 = "6c75db67addf8b1d242d790d218c357fbf6da1b2745b3a5b2adad60113c6c1be"
+claude-sonnet-5-5 = "5e5e76c36802dec5679a592504e4e5ee8add9615e80c422a55ca9c5e3774bd01"
+gemma4-e4b = "6936503455335814a5913a0f732d0889a27b5932ea9b44af4517fd2a2568d566"
+gpt-6-luna = "00a3b5ae331245fff1444915d24ce98754e6915be5abc703f94741641fbf83a7"

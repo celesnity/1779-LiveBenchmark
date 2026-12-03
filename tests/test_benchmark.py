@@ -40,7 +40,7 @@ def example(tmp_path):
         "luna_open": "hidden past response",
     }
     path.write_text(json.dumps(row) + "\n", encoding="utf-8")
-    original = builtin_registry().resolve("1779-ie-me")
+    original = builtin_registry().resolve("1779-ie-me-reasoning-benchmark")
     entry = original.manifest.splits["full"].model_copy(
         update={"sha256": checksum(path), "items": 1}
     )
@@ -225,10 +225,12 @@ def test_second_benchmark_evaluation_and_publication(example, tmp_path):
 def test_pending_evaluator_and_published_baselines(example, tmp_path):
     path, release, run = example
     write_json(tmp_path / "run.json", run)
-    registry = Registry({("1779-ie-me", "1.0.0"): release}, {})
+    registry = Registry({("1779-ie-me-reasoning-benchmark", "1.0.0"): release}, {})
     with pytest.raises(ValueError, match="official evaluator is pending"):
         evaluate_run(registry, tmp_path, path)
-    published = read_results(builtin_registry(), Path("results"))[("1779-ie-me", "1.0.0")]
+    published = read_results(builtin_registry(), Path("results"))[
+        ("1779-ie-me-reasoning-benchmark", "1.0.0")
+    ]
     assert {row.model: row.metrics["fully-correct"] for row in published} == {
         "claude-sonnet-5-5": 249,
         "claude-haiku-5-5": 149,
@@ -243,7 +245,7 @@ def test_published_baseline_snapshot_rejects_unapproved_rows(tmp_path):
     source = Path("results")
     output = tmp_path / "results"
     shutil.copytree(source, output)
-    baselines = output / "1779-ie-me/1.0.0/full/baselines"
+    baselines = output / "1779-ie-me-reasoning-benchmark/1.0.0/full/baselines"
     record = json.loads((baselines / "claude-sonnet-5-5.json").read_text())
     record["id"] = "unverified"
     (baselines / "unverified.json").write_text(json.dumps(record))
