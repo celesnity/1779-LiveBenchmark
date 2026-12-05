@@ -1,0 +1,53 @@
+---
+title: Website
+description: The static Astro leaderboard site, how it reads results, and how CI builds and deploys it to GitHub Pages.
+icon: globe
+sources: [web/, .github/workflows/benchmark.yml, src/livebench/publication.py]
+---
+
+The site in [`web/`](../../web/) is a static Astro build with no backend.
+
+It renders the catalog that `livebench export-catalog` writes from the validated result files, so a result that fails validation can never reach the site.
+
+```mermaid
+flowchart LR
+  results[results/] -->|export-catalog| catalog[web/src/generated/catalog.json]
+  content[web/src/content/benchmark/version.md] --> astro[astro build]
+  catalog --> astro
+  astro -->|web/dist| pages[GitHub Pages]
+```
+
+## Run it locally
+
+Install the Node version in `.node-version` (22.23.4), then:
+
+```bash
+uv sync --locked
+uv run --locked livebench export-catalog --out web/src/generated/catalog.json
+npm --prefix web ci
+npm --prefix web run dev
+```
+
+`web/src/generated/` is ignored by git; regenerate it whenever `results/` changes. `npm --prefix web run build` makes the production build in `web/dist`.
+
+## Pages
+
+| Route | Code | Shows |
+| --- | --- | --- |
+| `/` | [`index.astro`](../../web/src/pages/index.astro) | Current releases with question count, number of results and licence |
+| `/benchmarks/<id>/<version>/` | [`[version].astro`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/%5Bversion%5D.astro) | Leaderboard, comparisons and the release article |
+| `/benchmarks/1779-ie-me/1.0.0/` | [`astro.config.mjs`](../../web/astro.config.mjs) | Redirect from the ID used before the rename |
+
+[`Leaderboard.astro`](../../web/src/components/Leaderboard.astro) groups results by protocol and shows a selector when there is more than one; it ranks by the count metric ÷ items when the release declares one. Column headers sort by keyboard or click. [`Comparisons.astro`](../../web/src/components/Comparisons.astro) draws the metric bars, accuracy against response time, and topic accuracy. The note under the table switches between "Submit a model result", "Score your own run" and "Official evaluator pending" from the catalog's `submission_open` and `evaluation_available`.
+
+## Tests
+
+- `npm test` runs [`ranking.test.mjs`](../../web/src/lib/ranking.test.mjs) with Node's test runner.
+- `npm run check` runs `astro check`.
+- `npm run test:browser` runs [Playwright](../../web/tests/benchmark.spec.ts) against `astro preview` on port 4321: the old URL redirect, the published Sonnet row, keyboard sorting, the comparison controls and a phone-width layout without horizontal overflow.
+
+## CI and deployment
+
+[`.github/workflows/benchmark.yml`](../../.github/workflows/benchmark.yml) runs on every pull request and on pushes to `main`. The `checks` job runs ruff, mypy, pytest, `export-catalog`, `astro check`, the Node tests, the build and the Playwright tests. On `main` only, `pages-build` builds with `SITE_URL` and `SITE_BASE` from the Pages configuration and `deploy` publishes `web/dist`.
+
+A maintainer sets **Settings → Pages → Build and deployment → Source → GitHub Actions** once. The README expects the default project URL to be `https://celesnity.github.io/1779-LiveBenchmark/` after the first deployment.
