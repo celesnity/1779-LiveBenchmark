@@ -1,0 +1,23 @@
+---
+title: Changelog
+description: What changed in each merged change, newest first.
+---
+
+<Update label="2026-12-03" description="37423ff Update judge and documentations">
+  - `livebench eval --judge-model` grades saved runs with a configurable LLM judge (`ieme-report-worked-v1`): whole-question accuracy, a worked score from method agreement and fixed reference steps, and a separate trap diagnostic.
+  - `livebench eval --numeric-only` writes `numeric-report.json`, matching the source benchmark's chapter accuracy and latency scripts.
+  - `livebench eval --grades-file` imports existing grade counts (`ieme-source-grade-counts-v1`).
+  - The site shows "Score your own run"; ranked submissions remain pending the official grading procedure.
+</Update>
+
+<Update label="2026-12-03" description="95211c6 Rename the IE/ME reasoning benchmark ID">
+  - The benchmark ID is now `1779-ie-me-reasoning-benchmark` (was `1779-ie-me`) on the CLI, in `results/` and in site URLs.
+  - The old leaderboard URL `/benchmarks/1779-ie-me/1.0.0/` redirects to the new one.
+  - Baseline files keep LF line endings so their pinned checksums hold on every platform.
+</Update>
+
+<Update label="2026-12-02" description="#1 Build the 1779 live benchmark and Pages site">
+  - First release: the `livebench` CLI (`list`, `fetch`, `run`, `submission`, `export-catalog`, and `eval` with the official evaluator pending) for the 1779 IE/ME Reasoning Benchmark v1.0.0.
+  - Four published baselines on the full 448-question set.
+  - The static Astro leaderboard site and the CI workflow that tests it and deploys it to GitHub Pages.
+</Update>

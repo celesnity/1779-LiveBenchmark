@@ -1,0 +1,54 @@
+---
+title: Decisions
+description: Why the benchmark and its tooling are built this way, and what changed between versions.
+icon: scroll-text
+sources: [src/livebench/, results/, web/astro.config.mjs, README.md, CONTRIBUTING.md]
+---
+
+Each entry records one choice: what was decided, why, and what it replaced. Newest first. Dates are the commits that introduced the choice.
+
+## 2026-12-03 · CLI judge scores live in their own protocol; ranked submissions stay closed
+
+**Context.** The CLI gained an LLM judge (`ieme-report-worked-v1`) and a grade import (`ieme-source-grade-counts-v1`), while the four baselines were graded under the historical `ieme-published` protocol.
+**Decision.** Baselines stay in `ieme-published`; each scoring method has its own protocol ID, and the site never ranks across protocols. The built-in release sets `ranked_submissions=False`, so `submission prepare` refuses until a standard judge configuration is announced.
+**Why.** A judge you choose yourself produces scores that depend on the judge model and settings; putting them next to the baselines would suggest a comparison the data does not support.
+**Ruled out.** Opening submissions with any judge, or re-labelling the baselines with the new protocol.
+
+## 2026-12-03 · Fixed reference steps, shared across the models compared
+
+**Context.** A worked score needs a definition of "the steps" that does not move between models.
+**Decision.** The judge first writes three to eight key steps per question from the worked reference, stores them in a plan fingerprinted by dataset, judge settings and prompt, and grades every response against that fixed list.
+**Why.** Generating steps per response would let the checklist adapt to each candidate. One shared plan, with its checksum in every `evaluation.json`, makes worked scores comparable and auditable.
+
+## 2026-12-03 · The trap check runs separately from grading
+
+**Context.** Each question records a planned wrong method.
+**Decision.** The grading prompt never sees the trap fields; a separate prompt decides only whether the response followed the trap.
+**Why.** Showing the wrong route to the grader could bias its part decisions. Keeping the calls apart keeps accuracy and trap following as independent measurements.
+
+## 2026-12-03 · The numeric report mirrors the source scripts
+
+**Context.** The source benchmark computed chapter accuracy and latency with its own scripts.
+**Decision.** `eval --numeric-only` reproduces their final-answer parser, relative tolerance, chapter aggregation and latency statistics (population standard deviation, inclusive percentiles, four-decimal rounding).
+**Why.** A judge-free check that matches the source numbers lets anyone validate a run without choosing a judge.
+
+## 2026-12-03 · Benchmark ID renamed to `1779-ie-me-reasoning-benchmark`
+
+**Decision.** The ID changed from `1779-ie-me`. Result files moved, their checksums in the manifest were updated, and the site redirects the old leaderboard URL. `.gitattributes` keeps baseline files at LF line endings so their pinned checksums hold on every platform.
+
+## 2026-12-02 · Pin everything that defines a score
+
+**Context.** A leaderboard row is only meaningful if the questions, prompt and grading are known exactly.
+**Decision.** The manifest pins the Hub revision and the SHA-256 of each split; every run, evaluation and result carries the same `Selection` (including `prompt_version`); baseline files are pinned by checksum; submission evidence must sit at a 40-character commit URL.
+**Why.** Any drift in data, prompt or evidence then fails validation instead of producing a silently different number.
+**Ruled out.** Reading the dataset from a moving branch, or accepting evidence at mutable URLs.
+
+## 2026-12-02 · Rank whole questions, from a count
+
+**Decision.** The primary metric is whole-question accuracy: a question counts only when every requested part is correct. It is derived from the `fully-correct` count, and validation rejects a percentage that differs from count ÷ items by more than 0.051.
+**Why.** The benchmark measures whether a model carries a method through a complete problem; partial credit is reported separately as part accuracy.
+
+## 2026-12-02 · Only the full split is ranked
+
+**Decision.** `full` (448 questions) is the ranking split; `dev` and `eval` are for local work and cannot be submitted.
+**Why.** One fixed cohort keeps all ranked rows comparable.

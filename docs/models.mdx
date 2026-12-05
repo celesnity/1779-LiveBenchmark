@@ -1,0 +1,49 @@
+---
+title: Connect a model
+description: The three model backends, how endpoints and keys are resolved, and what each generation setting sends.
+icon: plug
+sources: [src/livebench/providers.py, src/livebench/cli.py, src/livebench/contracts.py]
+---
+
+`livebench run` talks to a model through one of three backends: Ollama, any OpenAI-compatible Chat Completions endpoint, or the Anthropic Messages API. The same transport ([`providers.py`](../src/livebench/providers.py)) also carries the judge, so everything here applies to `--judge-backend` too.
+
+## Backends
+
+| Backend | Default endpoint | Request | Key |
+| --- | --- | --- | --- |
+| `ollama` (default) | `http://localhost:11434` | `POST /api/chat` | `API_KEY`, optional |
+| `openai` | `https://api.openai.com/v1` | `POST /chat/completions` | `OPENAI_API_KEY` or `API_KEY` |
+| `anthropic` | `https://api.anthropic.com/v1` | `POST /messages` | `ANTHROPIC_API_KEY` or `API_KEY`; optional `ANTHROPIC_WORKSPACE_ID` |
+
+The endpoint is `--endpoint`, else `BASE_URL`, else the default. For Ollama a trailing `/v1` is removed. Endpoint URLs may not contain credentials, query parameters or fragments. A key is required for `anthropic` and for `api.openai.com`; other OpenAI-compatible endpoints and Ollama may run without one.
+
+```bash
+uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --version 1.0.0 \
+  --backend openai --model EXACT_MODEL_ID --workers 4 \
+  --reasoning-effort medium --max-output-tokens 32000 --out runs/my-model
+```
+
+These are the settings the README gives for the archived hosted runs. Use the exact model ID; `--model-revision` records a revision label in `run.json`.
+
+## Generation settings
+
+| Flag | Default | Ollama | OpenAI-compatible | Anthropic |
+| --- | --- | --- | --- | --- |
+| `--max-output-tokens` | `16384` | `options.num_predict` | `max_completion_tokens` | `max_tokens` |
+| `--num-ctx` | `65536` (Ollama only) | `options.num_ctx` | rejected | rejected |
+| `--reasoning-effort` (or `REASONING_EFFORT`) | none | `think`: `true`/`false`, or the string | `reasoning_effort` | `output_config.effort`, and turns on adaptive thinking |
+| `--adaptive-thinking` | off | rejected | rejected | `thinking: adaptive` |
+
+For Ollama, `--max-output-tokens` must be smaller than the context size. Every request sends one user message with streaming off and no temperature, seed or system prompt.
+
+## What is saved per response
+
+Each line of `responses.jsonl` holds the item `id`, the `answer`, the provider's `finish_reason`, normalised token `usage` and `seconds`. Text inside `<think>…</think>` is removed from the answer. Anthropic prompt tokens include cache reads and cache writes. `seconds` runs from the first request to the parsed response, retries included, and is rounded to 0.1 s for this release.
+
+## Retries and failures
+
+A request is tried up to four times. Connection errors, HTTP 429 and HTTP 5xx are retried after 1, 2 and 4 seconds; any other HTTP error or an unparsable response fails the item at once. Failed items are logged and skipped, the run exits with status 1, and the next run with the same directory sends only the missing items. `--timeout` (default 900 s) applies to each HTTP request and `--workers` (default 4) sets how many run in parallel.
+
+## Adding a backend
+
+Backends are a fixed list (`openai`, `anthropic`, `ollama`) in the `Backend` type in [`contracts.py`](../src/livebench/contracts.py) and the `ENDPOINTS` table in [`cli.py`](../src/livebench/cli.py). A new one needs an entry in both, a request shape in `ChatProvider.request` and a parser in `parse_response`, plus a test in [`tests/test_benchmark.py`](../tests/test_benchmark.py) like `test_provider_retries_and_normalizes_anthropic`.

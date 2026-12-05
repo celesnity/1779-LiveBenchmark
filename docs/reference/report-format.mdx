@@ -1,0 +1,74 @@
+---
+title: Report format
+description: Every file a run, an evaluation and a submission write, with their fields.
+icon: file-json
+sources: [src/livebench/contracts.py, src/livebench/artifacts.py, src/livebench/runner.py, src/livebench/benchmarks/ie_me/judge.py, src/livebench/benchmarks/ie_me/report_judge.py, src/livebench/publication.py]
+---
+
+All files are JSON or JSONL validated by the pydantic contracts in [`contracts.py`](../../src/livebench/contracts.py). The contracts forbid unknown fields and non-finite numbers, so a hand-edited file with an extra key fails to load. JSON files are written atomically (temporary file, fsync, rename).
+
+## The run directory
+
+```text
+runs/my-model/
+  .lock                       held by run and eval; one process at a time
+  run.json                    what was run, with which settings
+  responses.jsonl             one line per answered question
+  evaluation.json             eval --judge-model or --grades-file
+  numeric-report.json         eval --numeric-only
+  judge-progress/<fp>.json    saved judge decisions, for resume
+runs/judge-reference-steps/<fp>.json   shared reference plan (default location)
+```
+
+`<fp>` is the first 24 hex characters of a fingerprint over the inputs, so a changed judge, prompt or response file starts a new checkpoint instead of reusing the wrong one.
+
+## `run.json`
+
+| Field | Meaning |
+| --- | --- |
+| `schema_version` | `1` |
+| `selection` | `benchmark`, `version`, `split`, `dataset_revision`, `dataset_sha256`, `prompt_version` |
+| `settings` | `backend`, `model`, `model_revision`, `endpoint`, `max_output_tokens`, `num_ctx`, `reasoning_effort`, `adaptive_thinking` |
+| `started_at` | ISO 8601 UTC timestamp of the first run |
+| `runner_version` | Package version (`0.1.0`) |
+
+A later `run` in the same directory must match `selection` and `settings` exactly, or it stops.
+
+## `responses.jsonl`
+
+One `Response` per line: `id`, `answer`, `finish_reason`, `usage` (`prompt_tokens`, `completion_tokens`, `total_tokens`, each nullable) and `seconds`. Lines are appended as answers arrive, in completion order. On resume a truncated last line is cut off; a duplicate ID or a corrupt complete line stops the run.
+
+## `evaluation.json`
+
+| Field | Meaning |
+| --- | --- |
+| `selection` | Copied from `run.json` |
+| `protocol`, `evaluator_version` | E.g. `ieme-report-worked-v1`, `1.0.0` |
+| `responses_sha256` | SHA-256 of `responses.jsonl` at evaluation time |
+| `grades` | One per question: `id`, `metrics` and `details` |
+| `metrics` | Aggregate metrics, see [Scoring](/scoring) |
+| `topics` | Per-topic `id`, `label`, `items` and `whole` / `parts` numeric accuracy |
+| `source_grades_sha256` | Grade import only: SHA-256 of the grade file |
+| `judge` | Judge only: `settings`, `prompt_sha256`, `reference_steps_sha256` |
+| `worked_summary` | Judge only: `mean_worked_score`, `verdicts` (`complete`, `partial`, `fail`), `review_item_ids` |
+
+Per-question `metrics` always include `parts-correct`, `parts-total`, `numeric-correct`, `numeric-total` and `numeric-unparsed`. The judge adds `trap-followed`, `method-match`, `step-coverage` and `worked-score`, and puts its full decision, the trap reason, the reference steps and the verdict in `details`.
+
+## `numeric-report.json`
+
+Reproduces the source benchmark's `script/chapter_accuracy.py` and `script/cal_latency.py`. Top level: `run` (directory name), the methods used (`population` standard deviation, linear-interpolated percentiles, numeric final answers), `selection`, `responses_sha256` and one `models` entry. That entry carries overall response-time statistics (`count`, `mean_seconds`, `std_dev_seconds`, `min_seconds`, `median_seconds`, `p90_seconds`, `p95_seconds`, `max_seconds`, rounded to four decimals) and a `chapters` list. Each chapter has its response, question, scored and correct counts, `whole_accuracy_pct`, `part_accuracy_pct` and its own `response_time`.
+
+## Result summaries
+
+Files under [`results/`](../../results/) are `Result` objects at `results/<benchmark>/<version>/<split>/<origin>s/<id>.json`:
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `model`, `name`, `provider` | Identity and display labels |
+| `selection`, `items` | Release, split and question count (must be the full ranking split) |
+| `protocol`, `origin` | Grading protocol; `baseline` or `submission` |
+| `metrics`, `topics` | As in `evaluation.json` |
+| `source` | Baselines: the release report URL |
+| `run`, `evaluator_version`, `evidence` | Submissions only: the full `run.json`, the evaluator version and the URL and SHA-256 of the responses and grades |
+
+Baseline files keep LF line endings on every platform (`.gitattributes`), because their SHA-256 is pinned in the manifest.

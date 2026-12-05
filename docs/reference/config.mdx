@@ -1,0 +1,50 @@
+---
+title: Configuration
+description: Environment variables and the release manifest keys that define a benchmark version.
+icon: settings
+sources: [src/livebench/cli.py, src/livebench/benchmarks/ie_me/benchmark.toml, src/livebench/contracts.py, web/astro.config.mjs]
+---
+
+The CLI has no config file. Run settings come from flags, then environment variables, then built-in defaults; a benchmark version is defined by its TOML manifest, which ships inside the package.
+
+## Environment variables
+
+| Variable | Used by | Meaning |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | `run`, `eval` | Key for `--backend openai` / `--judge-backend openai` |
+| `ANTHROPIC_API_KEY` | `run`, `eval` | Key for the Anthropic backend |
+| `API_KEY` | `run`, `eval` | Fallback key for any backend; the only key Ollama reads |
+| `ANTHROPIC_WORKSPACE_ID` | `run`, `eval` | Sent as `anthropic-workspace-id` |
+| `BASE_URL` | `run` | Endpoint when `--endpoint` is not given |
+| `REASONING_EFFORT` | `run` | Effort when `--reasoning-effort` is not given |
+| `JUDGE_API_KEY` | `eval --judge-model` | Judge key; falls back to the backend's key variable |
+| `JUDGE_BASE_URL` | `eval --judge-model` | Judge endpoint when `--judge-endpoint` is not given |
+| `SITE_URL`, `SITE_BASE` | `web` build | Site origin and base path; CI sets them from GitHub Pages |
+
+## Release manifest
+
+Each release is a `benchmark.toml` validated by the `Benchmark` contract in [`contracts.py`](../../src/livebench/contracts.py). The IE/ME manifest is [`src/livebench/benchmarks/ie_me/benchmark.toml`](../../src/livebench/benchmarks/ie_me/benchmark.toml).
+
+| Key | Type | IE/ME 1.0.0 | Meaning |
+| --- | --- | --- | --- |
+| `id` | slug | `1779-ie-me-reasoning-benchmark` | Benchmark ID used on the CLI and in paths |
+| `title`, `description` | string | | Shown on the site |
+| `version` | semver | `1.0.0` | Release version |
+| `dataset` | `owner/name` | `1779-lab/1779-IE-ME-Reasoning-Benchmark` | Hugging Face dataset |
+| `revision` | 40-hex commit | `bff5774f…` | Immutable dataset revision |
+| `report` | URL | release report | Required `source` of every baseline |
+| `license` | string | `CC BY 4.0` | Dataset licence |
+| `prompt_version` | semver | `1.0.0` | Version of the model prompt; part of every run's selection |
+| `response_time_precision` | int, optional | `1` | Decimals kept in `seconds` |
+| `ranking_split` | slug | `full` | The only split that can be ranked; default for `run` |
+| `primary_metric` | metric key | `whole` | Leaderboard metric |
+| `ranking_count_metric` | metric key, optional | `fully-correct` | Count the primary percentage is derived from |
+| `baseline_protocol` | slug | `ieme-published` | Protocol of the published baselines |
+| `item_label` | string | `questions` | Noun used on the site |
+| `topic_note` | string, optional | | Caption for the topic chart |
+| `splits.<name>` | `file`, `sha256`, `items` | `full`, `dev`, `eval` | Files and checksums |
+| `metrics.<key>` | `label`, `unit`, `direction` | seven metrics | Aggregate metrics; unit is `percentage`, `count` or `seconds` |
+| `topic_metrics.<key>` | same | `whole`, `parts` | Per-topic metrics |
+| `baseline_sha256.<id>` | 64-hex | four entries | Pinned checksum of each baseline file |
+
+The contract enforces that `ranking_split` and `primary_metric` are declared, and that a `ranking_count_metric` is a count while the primary metric is a percentage. Percentages above 100 and fractional counts are rejected in every result.

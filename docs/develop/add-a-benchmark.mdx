@@ -1,0 +1,49 @@
+---
+title: Add a benchmark or evaluator
+description: Add a new benchmark release or an official evaluator, and run the checks CI runs.
+icon: plus
+sources: [CONTRIBUTING.md, src/livebench/registry.py, src/livebench/contracts.py, src/livebench/benchmarks/]
+---
+
+A new benchmark is a manifest, a dataset adapter and a registry entry; the runner, providers and site pick it up without changes. Follow this when adding a benchmark release or replacing the evaluator of an existing one.
+
+<Steps>
+  <Step title="Write the manifest">
+    Add a versioned `benchmark.toml` next to the adapter, as in [`benchmarks/ie_me/benchmark.toml`](../../src/livebench/benchmarks/ie_me/benchmark.toml): the Hub dataset, its immutable revision, each split's file, SHA-256 and item count, the metric definitions and the ranking split. Every key is listed on [Configuration](/reference/config).
+  </Step>
+  <Step title="Implement the dataset adapter">
+    Implement the `DatasetAdapter` protocol from [`registry.py`](../../src/livebench/registry.py): `load(path)` yields typed items with an `id`, and `prompt(item)` builds the model input. [`benchmarks/ie_me/dataset.py`](../../src/livebench/benchmarks/ie_me/dataset.py) is the reference.
+  </Step>
+  <Step title="Register the release">
+    Add the release and its default version in `builtin_registry()`. Set `ranked_submissions=False` until an official ranking configuration exists.
+  </Step>
+  <Step title="Add content and results">
+    Add the release article at `web/src/content/<benchmark>/<version>.md` and validated public results under `results/<benchmark>/<version>/<ranking-split>/`. Baseline files need their SHA-256 in `baseline_sha256`.
+  </Step>
+  <Step title="Check it">
+    Run what CI runs:
+    ```bash
+    uv sync --locked
+    uv run --locked ruff check src tests
+    uv run --locked mypy
+    uv run --locked pytest
+    uv run --locked livebench export-catalog --out web/src/generated/catalog.json
+    npm --prefix web ci
+    npm --prefix web run check
+    npm --prefix web test
+    npm --prefix web run build
+    ```
+    Browser tests: `cd web && npx playwright install chromium && npm run test:browser`.
+  </Step>
+</Steps>
+
+## Official evaluators
+
+Implement the `Evaluator` protocol in [`registry.py`](../../src/livebench/registry.py) and inject it into the release. `evaluate(run, items, responses, responses_sha256)` receives the run, the reference items, the responses in canonical item order and the response checksum. It returns an `Evaluation` with exactly one grade per item, the declared aggregate metrics and optional topics; `evaluate_run` rejects anything else.
+
+- Reuse the published baseline protocol ID only when the scores are comparable. Give an incompatible scoring method a distinct protocol ID.
+- When you update an evaluator, keep approved historical (protocol, version) pairs in the release's `previous_evaluators`, so existing submissions stay valid.
+
+## Tests
+
+[`tests/test_benchmark.py`](../../tests/test_benchmark.py) covers the pinned fetch, prompt and resume, provider retries and usage, a dummy second benchmark through evaluation and publication, the grade import, the numeric report, the judge's partial credit and trap counting, and the baseline snapshot. Tests use a one-row fixture and mock transports; none call a real model or the Hub.

@@ -1,0 +1,39 @@
+{
+  "name": "1779 Live Benchmark",
+  "description": "Public benchmarks, leaderboards and the livebench CLI from 1779 Lab",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Benchmark",
+        "groups": [
+          { "group": "Benchmark", "pages": ["index", "overview", "dataset", "scoring", "leaderboard"] }
+        ]
+      },
+      {
+        "tab": "Run it",
+        "groups": [
+          { "group": "Run it", "pages": ["quickstart", "models", "submit"] }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          { "group": "Reference", "pages": ["reference/cli", "reference/report-format", "reference/config"] }
+        ]
+      },
+      {
+        "tab": "Develop",
+        "groups": [
+          { "group": "Develop", "pages": ["develop/architecture", "develop/add-a-benchmark", "develop/website"] }
+        ]
+      },
+      {
+        "tab": "Research",
+        "groups": [
+          { "group": "Research", "pages": ["decisions"] }
+        ]
+      },
+      { "tab": "Changelog", "pages": ["changelog"] }
+    ]
+  }
+}
