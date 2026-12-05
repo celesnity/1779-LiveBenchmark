@@ -5,7 +5,9 @@ icon: scale
 sources: [src/livebench/benchmarks/ie_me/report_judge.py, src/livebench/benchmarks/ie_me/judge.py, src/livebench/benchmarks/ie_me/numeric.py, src/livebench/benchmarks/ie_me/*.md, src/livebench/evaluation.py, src/livebench/metrics.py]
 ---
 
-`livebench eval` scores a saved run in one of three ways: an LLM judge you configure, an import of existing grade counts, or a numeric-only report. Every score records the **grading protocol** that produced it, and only scores under the same protocol are compared or ranked together.
+`livebench eval` scores a saved run in one of three ways: an LLM judge you configure, an import of existing grade counts, or a numeric-only report.
+
+Every score records the **grading protocol** that produced it, and only scores under the same protocol are compared or ranked together.
 
 ## Grading protocols
 

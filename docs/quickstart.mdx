@@ -5,7 +5,9 @@ icon: rocket
 sources: [README.md, pyproject.toml, src/livebench/cli.py, src/livebench/runner.py]
 ---
 
-This page takes you from a clone to a scored run of the IE/ME benchmark. The dry run needs no model credentials and takes a minute; a full run takes as long as your model needs for 448 questions.
+This page takes you from a clone to a scored run of the IE/ME benchmark.
+
+The dry run needs no model credentials and takes a minute; a full run takes as long as your model needs for 448 questions.
 
 <Note>Needs [uv](https://docs.astral.sh/uv/getting-started/installation/). Inference needs either a running Ollama with the model pulled, or an API key for an OpenAI-compatible or Anthropic endpoint. The judge needs a model endpoint of its own.</Note>
 
@@ -73,6 +75,6 @@ This page takes you from a clone to a scored run of the IE/ME benchmark. The dry
 ## Next
 
 <Columns cols={2}>
-  <Card title="Connect a model" href="/models">Backends, endpoints, keys and generation settings.</Card>
-  <Card title="Scoring" href="/scoring">What the judge and the numeric parser compute.</Card>
+  <Card title="Connect a model" href="/models">backends, endpoints, keys and generation settings</Card>
+  <Card title="Scoring" href="/scoring">what the judge and the numeric parser compute</Card>
 </Columns>

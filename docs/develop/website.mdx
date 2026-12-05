@@ -5,7 +5,9 @@ icon: globe
 sources: [web/, .github/workflows/benchmark.yml, src/livebench/publication.py]
 ---
 
-The site in [`web/`](../../web/) is a static Astro build with no backend. It renders the catalog that `livebench export-catalog` writes from the validated result files, so a result that fails validation can never reach the site.
+The site in [`web/`](../../web/) is a static Astro build with no backend.
+
+It renders the catalog that `livebench export-catalog` writes from the validated result files, so a result that fails validation can never reach the site.
 
 ```mermaid
 flowchart LR

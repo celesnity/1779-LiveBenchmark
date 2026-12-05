@@ -5,7 +5,9 @@ icon: file-json
 sources: [src/livebench/contracts.py, src/livebench/artifacts.py, src/livebench/runner.py, src/livebench/benchmarks/ie_me/judge.py, src/livebench/benchmarks/ie_me/report_judge.py, src/livebench/publication.py]
 ---
 
-All files are JSON or JSONL validated by the pydantic contracts in [`contracts.py`](../../src/livebench/contracts.py). The contracts forbid unknown fields and non-finite numbers, so a hand-edited file with an extra key fails to load. JSON files are written atomically (temporary file, fsync, rename).
+All files are JSON or JSONL validated by the pydantic contracts in [`contracts.py`](../../src/livebench/contracts.py).
+
+The contracts forbid unknown fields and non-finite numbers, so a hand-edited file with an extra key fails to load. JSON files are written atomically (temporary file, fsync, rename).
 
 ## The run directory
 

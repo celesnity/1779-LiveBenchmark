@@ -5,7 +5,9 @@ icon: network
 sources: [src/livebench/]
 ---
 
-`livebench` separates three things that change at different speeds: the generic runner and contracts, the per-benchmark adapters, and the publication layer that turns scores into the site's catalog. A new benchmark adds an adapter and a manifest; it does not touch the runner or the providers.
+`livebench` separates three things that change at different speeds: the generic runner and contracts, the per-benchmark adapters, and the publication layer that turns scores into the site's catalog.
+
+A new benchmark adds an adapter and a manifest; it does not touch the runner or the providers.
 
 ```mermaid
 flowchart LR

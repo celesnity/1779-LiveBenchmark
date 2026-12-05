@@ -5,7 +5,9 @@ icon: terminal
 sources: [src/livebench/cli.py]
 ---
 
-`livebench` is the only entry point (`livebench.cli:main` in [`pyproject.toml`](../../pyproject.toml)). Run it through uv from the repository root, `uv run --locked livebench <command>`, and use `livebench <command> --help` for the parser's own summary. Errors print `Error: …` and exit with status 1; Ctrl-C exits with 130 and keeps saved work for resume.
+`livebench` is the only entry point (`livebench.cli:main` in [`pyproject.toml`](../../pyproject.toml)).
+
+Run it through uv from the repository root, `uv run --locked livebench <command>`, and use `livebench <command> --help` for the parser's own summary. Errors print `Error: …` and exit with status 1; Ctrl-C exits with 130 and keeps saved work for resume.
 
 | Command | Does |
 | --- | --- |

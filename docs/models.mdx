@@ -5,7 +5,9 @@ icon: plug
 sources: [src/livebench/providers.py, src/livebench/cli.py, src/livebench/contracts.py]
 ---
 
-`livebench run` talks to a model through one of three backends: Ollama, any OpenAI-compatible Chat Completions endpoint, or the Anthropic Messages API. The same transport ([`providers.py`](../src/livebench/providers.py)) also carries the judge, so everything here applies to `--judge-backend` too.
+`livebench run` talks to a model through one of three backends: Ollama, any OpenAI-compatible Chat Completions endpoint, or the Anthropic Messages API.
+
+The same transport ([`providers.py`](../src/livebench/providers.py)) also carries the judge, so everything here applies to `--judge-backend` too.
 
 ## Backends
 
