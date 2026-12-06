@@ -1,105 +1,282 @@
 ---
-import Comparisons from './Comparisons.astro'
 import { format, type Release } from '../lib/catalog'
-import { withRanks } from '../lib/ranking.mjs'
+import { modelStyle } from '../lib/palette'
+import { rankedRows, shortTopic, topicList, type Row } from '../lib/stats'
+
 interface Props { release: Release }
 const { release } = Astro.props
-const primary = release.metrics[release.primary_metric]
-const columns = Object.entries(release.metrics).sort(([a], [b]) => a === release.primary_metric ? -1 : b === release.primary_metric ? 1 : 0)
-const protocols = [...new Set([release.active_protocol, ...release.results.map(row => row.protocol)])]
-const defaultProtocol = release.results.some(row => row.protocol === release.active_protocol)
-  ? release.active_protocol : protocols.find(protocol => release.results.some(row => row.protocol === protocol)) ?? release.active_protocol
+const primaryKey = release.primary_metric
 const countKey = release.ranking_count_metric
-const resultGroups = protocols.map(protocol => ({
-  protocol,
-  rows: withRanks(release.results.filter(row => row.protocol === protocol).map(row => ({
-    ...row, score: countKey !== null && row.metrics[countKey] !== undefined
-      ? row.metrics[countKey] / row.items * 100 : row.metrics[release.primary_metric],
-  })), primary.direction),
-}))
+const items = release.splits[release.ranking_split].items
+const protocol = release.results.some(row => row.protocol === release.active_protocol)
+  ? release.active_protocol : release.results[0]?.protocol ?? release.active_protocol
+const rows = rankedRows(release, protocol)
+const topics = topicList(rows)
+const topicKeys = Object.keys(release.topic_metrics)
+const defaultTopicKey = topicKeys[0]
+// Overall columns: three beside the score by default, the rest behind "All metrics".
+const coreKeys = ['judged-parts', 'trap-follows', 'median-seconds'].filter(key => key in release.metrics)
+const extraKeys = Object.keys(release.metrics).filter(key => key !== primaryKey && key !== countKey && !coreKeys.includes(key))
+const shortLabel: Record<string, string> = {
+  'judged-parts': 'Parts, judged',
+  'numeric-parts': 'Parts, numeric',
+  'trap-follows': 'Trap follows',
+  'median-seconds': 'Median time',
+  'p95-seconds': 'P95 time',
+}
+const hint = (direction: string) => direction === 'lower' ? 'lower is better' : 'higher is better'
+const pct = (value: number) => value.toFixed(1)
+const topicValue = (row: Row, topicId: string, key: string) => row.topics.find(t => t.id === topicId)?.metrics[key]
+const values = (row: Row) => {
+  const out: Record<string, unknown> = { ...row.metrics, [primaryKey]: row.score, rank: row.rank, model: row.name, id: row.id }
+  for (const key of topicKeys) for (const topic of topics) out[`t:${key}:${topic.id}`] = topicValue(row, topic.id, key)
+  return out
+}
+const bestIn = (topicId: string, key: string) => Math.max(...rows.map(row => topicValue(row, topicId, key) ?? -1))
+const arrow = (direction: string) => direction === 'lower' ? '↓' : '↑'
+const overallSpan = 1 + coreKeys.length
+// Every topic metric is graded the same way here ("· numeric"), so the group header names it once.
+const checks = [...new Set(topicKeys.map(key => release.topic_metrics[key].label.split(' · ')[1]))]
+const topicCheck = checks.length === 1 ? checks[0] : undefined
 ---
-<benchmark-board>
-  {protocols.length > 1 && <label class="field protocol">Grading protocol
-    <select name="protocol">{protocols.map(protocol => (
-      <option value={protocol} selected={protocol === defaultProtocol}>{protocol === release.baseline_protocol ? 'Published baseline protocol' : protocol}</option>
-    ))}</select>
-  </label>}
-  {resultGroups.map(({ protocol, rows }) => (
-    <div data-protocol={protocol} hidden={protocol !== defaultProtocol}>
-      {rows.length > 0 ? (
-        <>
-          <div class="table-frame" role="region" aria-label="Model rankings" tabindex="0">
-            <table class="rankings">
-              <caption class="sr-only">Model leaderboard, ranking set of {release.splits[release.ranking_split].items} {release.item_label}</caption>
-              <thead><tr>
-                <th scope="col" aria-sort="ascending"><button type="button" data-key="rank" data-direction="lower">Rank</button></th>
-                <th scope="col"><button type="button" data-key="model" data-direction="lower">Model</button></th>
-                {columns.map(([key, metric]) => (
-                  <th scope="col"><button type="button" data-key={key} data-direction={metric.direction}>{metric.label}</button></th>
-                ))}
-              </tr></thead>
-              <tbody>
-                {rows.map(row => {
-                  const values = { ...row.metrics, [release.primary_metric]: row.score, rank: row.rank, model: row.name, id: row.id }
-                  return <tr data-values={JSON.stringify(values)}>
-                    <td><span class:list={['rank', { first: row.rank === 1 }]}>{row.rank}</span></td>
-                    <th scope="row">
-                      <a href={row.source ?? row.evidence?.grades.url}>{row.name}</a>
-                      <span class="model-provider">{row.provider}{row.origin === 'baseline' ? ' · Published baseline' : ''}</span>
-                      {row.origin === 'submission' && row.evidence && <a class="model-provider" href={row.evidence.responses.url}>Run evidence</a>}
-                    </th>
-                    {columns.map(([key, metric]) => <td class:list={[{ 'primary-score': key === release.primary_metric }]}>
-                      {key === countKey && row.metrics[key] !== undefined
-                        ? `${row.metrics[key]} / ${row.items}`
-                        : row.metrics[key] === undefined ? <span aria-label="Unavailable">—</span> : format(row.metrics[key], metric)}
-                    </td>)}
-                  </tr>
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      ) : <p class="empty">No published model results for this protocol yet.</p>}
+<benchmark-matrix data-primary={primaryKey} data-topic-key={defaultTopicKey}>
+  <div class="matrix-bar">
+    <div class="segmented" role="radiogroup" aria-label="Topic cells">
+      {topicKeys.map(key => (
+        <label><input type="radio" name="topic-metric" value={key} checked={key === defaultTopicKey} /><span>{release.topic_metrics[key].label.split(' · ')[0]}</span></label>
+      ))}
     </div>
-  ))}
-  <slot />
-  <div id="comparisons">
-    {resultGroups.filter(group => group.rows.length > 0).map(({ protocol, rows }) => (
-      <div data-protocol={protocol} hidden={protocol !== defaultProtocol}>
-        <Comparisons {release} {rows} />
-      </div>
-    ))}
+    {extraKeys.length > 0 && <label class="toggle"><input type="checkbox" name="all-metrics" /><span>All metrics</span></label>}
+    <output class="readout" aria-live="polite"></output>
   </div>
-</benchmark-board>
+  <p class="sr-only" aria-live="polite" data-sort-status></p>
+
+  <div class="matrix-wrap">
+  <div class="matrix-frame" role="region" aria-label="Results matrix" tabindex="0">
+    <table class="matrix">
+      <caption class="sr-only">Model leaderboard on {items} {release.item_label}: overall metrics, then accuracy in each of {topics.length} topics.</caption>
+      <colgroup>
+        <col class="c-rank" /><col class="c-model" /><col class="c-score" />
+        {coreKeys.map(() => <col class="c-num core" />)}
+        {extraKeys.map(() => <col class="c-num extra" />)}
+        {topics.map(() => <col class="c-topic" />)}
+      </colgroup>
+      <thead>
+        <tr class="group-row">
+          <td class="pin group-pin" colspan="2"></td>
+          <th scope="colgroup" class="group" colspan={overallSpan} data-group="overall">Overall</th>
+          <th scope="colgroup" class="group group-topics" colspan={topics.length}>By topic{topicCheck && ` · ${topicCheck} check`}</th>
+        </tr>
+        <tr class="head-row">
+          <th scope="col" class="pin pin-rank"><button type="button" data-key="rank" data-direction="lower" aria-label="Rank">#</button></th>
+          <th scope="col" class="pin pin-model"><button type="button" data-key="model" data-direction="lower">Model</button></th>
+          <th scope="col" class="num score-head" aria-sort="descending"><button type="button" data-key={primaryKey} data-direction="higher" aria-label={release.metrics[primaryKey].label} title={`${release.metrics[primaryKey].label}, ${hint('higher')}`}><span>Whole, judged <b class="dir" aria-hidden="true">↑</b></span></button></th>
+          {coreKeys.map(key => (
+            <th scope="col" class="num core"><button type="button" data-key={key} data-direction={release.metrics[key].direction} aria-label={release.metrics[key].label} title={`${release.metrics[key].label}, ${hint(release.metrics[key].direction)}`}><span>{shortLabel[key] ?? release.metrics[key].label} <b class="dir" aria-hidden="true">{arrow(release.metrics[key].direction)}</b></span></button></th>
+          ))}
+          {extraKeys.map(key => (
+            <th scope="col" class="num extra"><button type="button" data-key={key} data-direction={release.metrics[key].direction} aria-label={release.metrics[key].label} title={`${release.metrics[key].label}, ${hint(release.metrics[key].direction)}`}><span>{shortLabel[key] ?? release.metrics[key].label} <b class="dir" aria-hidden="true">{arrow(release.metrics[key].direction)}</b></span></button></th>
+          ))}
+          {topics.map((topic, index) => (
+            <th scope="col" class:list={['topic-head', { first: index === 0 }]} data-col={index}>
+              <button type="button" data-topic={topic.id} data-direction="higher" aria-label={`${topic.label}, ${topic.items} questions`} title={`${topic.label}, ${topic.items} questions`}>
+                <span class="vlabel">{shortTopic(topic.label)}</span><span class="n">{topic.items}</span>
+              </button>
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(row => (
+          <tr data-values={JSON.stringify(values(row))} data-name={row.name} style={modelStyle(release, row.id)}>
+            <td class="pin pin-rank"><span class:list={['rank', { leader: row.rank === 1 }]}>{row.rank}</span></td>
+            <th scope="row" class="pin pin-model" tabindex="0">
+              <span class="model-name">{row.name}</span>
+              <span class="model-meta">{row.provider}{row.origin === 'baseline' && <span class="tag" title="Published baseline result">Baseline<span class="sr-only"> (published)</span></span>}</span>
+            </th>
+            <td class="score" title={row.interval ? `95% interval ${pct(row.interval[0])}–${pct(row.interval[1])}` : undefined} data-ci={row.interval ? `${pct(row.interval[0])}–${pct(row.interval[1])}` : undefined}>
+              <span class="score-top"><strong>{pct(row.score)}%</strong>{row.correct !== undefined && <span class="count">{row.correct} / {row.items}</span>}</span>
+              <span class="scale" aria-hidden="true">
+                <i class="fill" style={`--v:${row.score}%`}></i>
+                {row.interval && <i class="ci" style={`--lo:${row.interval[0]}%;--hi:${row.interval[1]}%`}></i>}
+              </span>
+              {row.interval && <span class="sr-only">95% CI {pct(row.interval[0])}–{pct(row.interval[1])}</span>}
+            </td>
+            {coreKeys.map(key => <td class="num core">{release.metrics[key].unit === 'count' && typeof row.metrics[key] === 'number'
+              ? <>{row.metrics[key]}<small class="of"> / {row.items} · {(100 * row.metrics[key] / row.items).toFixed(1)}%</small></>
+              : format(row.metrics[key], release.metrics[key])}</td>)}
+            {extraKeys.map(key => <td class="num extra">{format(row.metrics[key], release.metrics[key])}</td>)}
+            {topics.map((topic, index) => (
+              <td class:list={['cell', { first: index === 0 }]} data-col={index} data-topic={topic.label} data-n={topic.items}>
+                {topicKeys.map(key => {
+                  const value = topicValue(row, topic.id, key)
+                  const best = value !== undefined && value > 0 && value === bestIn(topic.id, key)
+                  return <span data-metric={key} hidden={key !== defaultTopicKey}
+                    class:list={['heat', { none: value === undefined, best }]}
+                    style={value !== undefined ? `--v:${value.toFixed(1)}%` : undefined}
+                    data-value={value === undefined ? 'no result' : `${pct(value)}%`}>
+                    {value === undefined ? <span aria-label="No result">–</span> : <>{Math.round(value)}<span class="sr-only">%{best ? ', best in topic' : ''}</span></>}
+                  </span>
+                })}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  </div>
+
+  <slot />
+</benchmark-matrix>
+
 <script>
   import { compareRows } from '../lib/ranking.mjs'
 
-  class BenchmarkBoard extends HTMLElement {
+  class BenchmarkMatrix extends HTMLElement {
     connectedCallback() {
-      this.querySelector<HTMLSelectElement>('select[name="protocol"]')?.addEventListener('change', event => {
-        const selected = event.target as HTMLSelectElement
-        this.querySelectorAll<HTMLElement>('[data-protocol]').forEach(panel => {
-          panel.hidden = panel.dataset.protocol !== selected.value
+      const table = this.querySelector<HTMLTableElement>('table.matrix')!
+      const body = table.tBodies[0]
+      const readout = this.querySelector<HTMLOutputElement>('.readout')!
+      const sortStatus = this.querySelector<HTMLElement>('[data-sort-status]')!
+      const primary = this.dataset.primary!
+      let topicKey = this.dataset.topicKey!
+      let sortKey = primary
+      const reset = () => { readout.textContent = '' }
+      const metricName = () => this.querySelector(`input[name="topic-metric"][value="${topicKey}"]`)?.closest('label')?.textContent?.trim().toLowerCase() ?? ''
+
+      const apply = (key: string, direction: 'higher' | 'lower', label: string, animate = true) => {
+        const reduce = !animate || matchMedia('(prefers-reduced-motion: reduce)').matches
+        const rows = [...body.rows]
+        const before = new Map(rows.map(row => [row, row.getBoundingClientRect().top]))
+        rows.sort((a, b) => compareRows(JSON.parse(a.dataset.values!), JSON.parse(b.dataset.values!), key, direction))
+        body.append(...rows)
+        if (!reduce) rows.forEach(row => {
+          const delta = before.get(row)! - row.getBoundingClientRect().top
+          if (delta) row.animate([{ transform: `translateY(${delta}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
+        })
+        sortKey = key
+        if (animate) sortStatus.textContent = `Sorted by ${label}, ${direction === 'lower' ? 'low to high' : 'high to low'}.`
+        table.querySelectorAll('thead th').forEach(th => th.removeAttribute('aria-sort'))
+        const topic = key.startsWith('t:') ? key.split(':')[2] : null
+        const target = topic ? table.querySelector(`thead button[data-topic="${topic}"]`) : table.querySelector(`thead button[data-key="${key}"]`)
+        target?.closest('th')?.setAttribute('aria-sort', direction === 'lower' ? 'ascending' : 'descending')
+        reset()
+        const url = new URL(location.href)
+        if (key === primary && direction === 'higher') url.searchParams.delete('sort')
+        else url.searchParams.set('sort', topic ? `topic-${topic}` : key)
+        history.replaceState(null, '', url)
+      }
+
+      const labelOf = (button: HTMLButtonElement) => button.dataset.topic
+        ? `${(button.getAttribute('aria-label') ?? '').split(',')[0]} (${metricName()})`
+        : (button.getAttribute('aria-label') ?? button.textContent ?? '').trim().toLowerCase()
+
+      table.querySelectorAll<HTMLButtonElement>('thead button').forEach(button => {
+        button.addEventListener('click', () => {
+          const key = button.dataset.topic ? `t:${topicKey}:${button.dataset.topic}` : button.dataset.key!
+          const prior = button.closest('th')!.getAttribute('aria-sort')
+          const natural = button.dataset.direction === 'lower' ? 'lower' : 'higher'
+          const direction = prior === 'ascending' ? 'higher' : prior === 'descending' ? 'lower' : natural
+          apply(key, direction, labelOf(button))
         })
       })
-      this.querySelectorAll<HTMLButtonElement>('thead button[data-key]').forEach(button => {
-        button.addEventListener('click', () => {
-          const header = button.closest('th')!
-          const table = button.closest('table')!
-          const body = table.tBodies[0]
-          const key = button.dataset.key!
-          const prior = header.getAttribute('aria-sort')
-          const direction = prior === 'ascending' ? 'higher' : prior === 'descending'
-            ? 'lower' : button.dataset.direction === 'lower' ? 'lower' : 'higher'
-          table.querySelector('thead th[aria-sort]')?.removeAttribute('aria-sort')
-          header.setAttribute('aria-sort', direction === 'lower' ? 'ascending' : 'descending')
-          const rows = Array.from(body.rows, row => ({ row, values: JSON.parse(row.dataset.values!) }))
-          rows.sort((a, b) => compareRows(a.values, b.values, key, direction))
-          body.append(...rows.map(entry => entry.row))
+
+      // Topic metric toggle swaps the value every topic cell shows.
+      this.querySelectorAll<HTMLInputElement>('input[name="topic-metric"]').forEach(input => input.addEventListener('change', () => {
+        topicKey = input.value
+        this.querySelectorAll<HTMLElement>('.cell [data-metric]').forEach(span => { span.hidden = span.dataset.metric !== topicKey })
+        if (sortKey.startsWith('t:')) {
+          const topic = sortKey.split(':')[2]
+          const button = table.querySelector<HTMLButtonElement>(`thead button[data-topic="${topic}"]`)!
+          apply(`t:${topicKey}:${topic}`, 'higher', labelOf(button))
+        }
+      }))
+
+      // Column picker.
+      const all = this.querySelector<HTMLInputElement>('input[name="all-metrics"]')
+      // The Overall group header spans whichever overall columns are showing.
+      const group = table.querySelector<HTMLTableCellElement>('[data-group="overall"]')!
+      const headRow = table.querySelector<HTMLTableRowElement>('.head-row')!
+      const span = () => { group.colSpan = [...headRow.cells].filter(th => th.matches('.score-head, .core, .extra') && getComputedStyle(th).display !== 'none').length }
+      const sync = () => { table.classList.toggle('show-extra', !!all?.checked); span() }
+      all?.addEventListener('change', sync)
+      matchMedia('(max-width: 720px)').addEventListener('change', span)
+      sync()
+
+      const metric = new URLSearchParams(location.search).get('metric')
+      const metricInput = metric ? this.querySelector<HTMLInputElement>(`input[name="topic-metric"][value="${CSS.escape(metric)}"]`) : null
+      if (metricInput && !metricInput.checked) { metricInput.checked = true; metricInput.dispatchEvent(new Event('change')) }
+
+      const start = new URLSearchParams(location.search).get('sort')
+      if (start) {
+        const topic = start.startsWith('topic-') ? start.slice(6) : null
+        const button = topic
+          ? table.querySelector<HTMLButtonElement>(`thead button[data-topic="${topic}"]`)
+          : table.querySelector<HTMLButtonElement>(`thead button[data-key="${start}"]`)
+        if (button) {
+          if (button.closest('th')!.classList.contains('extra') && all) { all.checked = true; sync() }
+          const key = topic ? `t:${topicKey}:${topic}` : start
+          apply(key, button.dataset.direction === 'lower' ? 'lower' : 'higher', labelOf(button), false)
+        }
+      }
+
+      // Crosshair: light the row and the topic column under the pointer, or the column under focus.
+      const clear = () => { table.classList.remove('aiming'); table.querySelectorAll('.x-row, .x-col').forEach(el => el.classList.remove('x-row', 'x-col')) }
+      const light = (col: string | undefined, row: Element | null) => {
+        clear()
+        table.classList.add('aiming')
+        row?.classList.add('x-row')
+        if (col !== undefined) table.querySelectorAll(`[data-col="${col}"]`).forEach(el => el.classList.add('x-col'))
+      }
+      body.addEventListener('pointerover', event => {
+        const target = event.target as HTMLElement
+        const row = target.closest('tr')
+        const cell = target.closest<HTMLElement>('td.cell')
+        light(cell?.dataset.col, row)
+        const score = target.closest<HTMLElement>('td.score')
+        if (cell && row) {
+          const value = cell.querySelector<HTMLElement>(`[data-metric="${topicKey}"]`)?.dataset.value
+          readout.textContent = `${row.dataset.name} · ${cell.dataset.topic}, ${cell.dataset.n} questions · ${value} (${metricName()})`
+        } else if (score?.dataset.ci && row) readout.textContent = `${row.dataset.name} · 95% interval ${score.dataset.ci}%`
+        else reset()
+      })
+      body.addEventListener('pointerleave', () => { clear(); reset() })
+      body.querySelectorAll<HTMLElement>('th.pin-model').forEach(th => {
+        th.addEventListener('focus', () => {
+          const row = th.closest('tr')!
+          light(undefined, row)
+          // Topics under five questions swing on a single answer, so they are left out, as in the release notes.
+          const cells = [...row.querySelectorAll<HTMLElement>('td.cell')].map(cell => ({ topic: cell.dataset.topic, n: Number(cell.dataset.n), value: parseFloat(cell.querySelector<HTMLElement>(`[data-metric="${topicKey}"]`)?.dataset.value ?? '') }))
+            .filter(cell => !Number.isNaN(cell.value) && cell.n >= 5).sort((a, b) => b.value - a.value || b.n - a.n)
+          const say = (c: { topic?: string; n: number; value: number }) => `${c.topic} ${c.value.toFixed(1)}% (n=${c.n})`
+          const best = cells.slice(0, 2).map(say).join(', ')
+          const worst = cells.slice(-2).reverse().map(say).join(', ')
+          readout.textContent = `${row.dataset.name} (${metricName()}) · strongest: ${best} · weakest: ${worst}`
         })
+        th.addEventListener('blur', () => { clear(); reset() })
+      })
+
+      // Edge fade while more columns sit off to the right.
+      const frame = this.querySelector<HTMLElement>('.matrix-frame')!
+      const wrap = this.querySelector<HTMLElement>('.matrix-wrap')!
+      const edge = () => wrap.classList.toggle('more', frame.scrollLeft + frame.clientWidth < frame.scrollWidth - 2)
+      frame.addEventListener('scroll', edge, { passive: true })
+      new ResizeObserver(edge).observe(frame)
+      all?.addEventListener('change', edge)
+      table.querySelectorAll<HTMLButtonElement>('thead button[data-topic]').forEach(button => {
+        const th = button.closest<HTMLElement>('th')!
+        const show = () => {
+          light(th.dataset.col, null)
+          const parts = [...body.rows].map(row => `${row.dataset.name} ${row.querySelector(`td.cell[data-col="${th.dataset.col}"] [data-metric="${topicKey}"]`)?.getAttribute('data-value')}`)
+          readout.textContent = `${button.title}: ${parts.join(' · ')}`
+        }
+        button.addEventListener('focus', show)
+        button.addEventListener('pointerenter', show)
+        button.addEventListener('blur', () => { clear(); reset() })
+        button.addEventListener('pointerleave', () => { if (document.activeElement !== button) { clear(); reset() } })
       })
     }
   }
-
-  customElements.define('benchmark-board', BenchmarkBoard)
+  if (!customElements.get('benchmark-matrix')) customElements.define('benchmark-matrix', BenchmarkMatrix)
 </script>

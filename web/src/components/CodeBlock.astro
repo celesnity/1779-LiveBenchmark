@@ -1,0 +1,25 @@
+---
+interface Props { code: string; label: string }
+const { code, label } = Astro.props
+---
+<copy-block class="code-block">
+  <div class="code-head"><span>{label}</span><button type="button" aria-label={`Copy ${label.toLowerCase()}`}>Copy</button></div>
+  <pre><code>{code}</code></pre>
+</copy-block>
+<script>
+  class CopyBlock extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector('button')!
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(this.querySelector('code')!.textContent ?? '')
+          button.textContent = 'Copied'
+        } catch {
+          button.textContent = 'Select and copy'
+        }
+        setTimeout(() => { button.textContent = 'Copy' }, 1800)
+      })
+    }
+  }
+  if (!customElements.get('copy-block')) customElements.define('copy-block', CopyBlock)
+</script>

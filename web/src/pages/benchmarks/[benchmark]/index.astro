@@ -1,0 +1,13 @@
+---
+import ReleasePage from '../../../components/ReleasePage.astro'
+import { latestReleases, type Release } from '../../../lib/catalog'
+
+// The newest version of each benchmark, at /benchmarks/<id>/.
+export function getStaticPaths() {
+  return latestReleases().map(release => ({ params: { benchmark: release.id }, props: { release } }))
+}
+
+interface Props { release: Release }
+const { release } = Astro.props
+---
+<ReleasePage {release} />

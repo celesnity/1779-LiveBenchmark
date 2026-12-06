@@ -1,0 +1,71 @@
+---
+import { route } from '../lib/catalog'
+import { footerColumns, footerContact, footerIntro, footerLegal, footerLicence, footerPlace, footerPolicies, footerSocials } from '../lib/footer'
+
+const base = route()
+const external = (href: string) => /^https?:/.test(href)
+---
+<!-- The celesnity.com footer: a window onto the world model, the links on a pane
+     of frosted glass in front of it, the notice, hour and marks on the floor, and
+     the wordmark cut by the foot of the page. Words live in lib/footer.ts. -->
+<footer class="site-footer">
+  <div class="sf-picture" style={`background-image: url(${base}footer/world-model.jpg)`} aria-hidden="true"></div>
+  <div class="sf-wash" aria-hidden="true"></div>
+
+  <div class="frame sf-pane">
+    <div class="sf-glass">
+      <div class="sf-brand">
+        <a class="sf-lockup" href={base} aria-label="1779 Live Benchmark home">
+          <img src={base + 'brand/orbit-ink.png'} alt="" width="28" height="28" loading="lazy" />
+          <span>Celesnity</span>
+        </a>
+        <p>{footerIntro}</p>
+        <div class="sf-contact">
+          {footerContact.map((link, i) => <a class:list={{ 'sf-mail': i === 0 }} href={link.href}>{link.label}{external(link.href) && <span aria-hidden="true"> ↗</span>}</a>)}
+        </div>
+      </div>
+
+      <nav class="sf-map" aria-label="Footer navigation">
+        {footerColumns.map(column => (
+          <div class="sf-column">
+            <a class="sf-head" href={column.href}>{column.label}</a>
+            <ul>
+              {column.links.map(link => <li><a href={link.href}>{link.label}{external(link.href) && <span aria-hidden="true"> ↗</span>}</a></li>)}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div class="sf-policies">
+        <nav aria-label="Policies">{footerPolicies.map(link => <a href={link.href}>{link.label}</a>)}</nav>
+        <p>{footerLicence}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="frame sf-floor">
+    <div class="sf-base">
+      <p class="sf-legal">{footerLegal.map((part, i) => <>{i > 0 && ' '}<span>{part}</span></>)}</p>
+      <p class="sf-place" data-zone={footerPlace.timeZone}><span class="sf-dot" aria-hidden="true"></span><span>{footerPlace.label}</span><time class="sf-clock"></time></p>
+      <ul class="sf-social">
+        {footerSocials.map(social => (
+          <li><a href={social.href} aria-label={`Celesnity on ${social.name}`}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={social.path} /></svg></a></li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  <p class="sf-word" aria-hidden="true">Celesnity</p>
+</footer>
+
+<script>
+  // The local hour where the company is, filled in on the client so a build never bakes in its own clock.
+  const place = document.querySelector<HTMLElement>('.sf-place')
+  const clock = place?.querySelector('time')
+  if (place && clock) {
+    const format = new Intl.DateTimeFormat('en-GB', { timeZone: place.dataset.zone, hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })
+    const tick = () => { clock.textContent = format.format(new Date()) }
+    tick()
+    setInterval(tick, 30_000)
+  }
+</script>
