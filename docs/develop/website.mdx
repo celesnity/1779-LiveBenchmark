@@ -2,7 +2,7 @@
 title: Website
 description: The static Astro leaderboard site, how it reads results, and how CI builds and deploys it to GitHub Pages.
 icon: globe
-sources: [web/, .github/workflows/benchmark.yml, src/livebench/publication.py]
+sources: [web/, .github/workflows/benchmark.yml, src/livebench/publication.py, DESIGN.md, .impeccable/design.json]
 ---
 
 The site in [`web/`](../../web/) is a static Astro build with no backend.
@@ -34,11 +34,19 @@ npm --prefix web run dev
 
 | Route | Code | Shows |
 | --- | --- | --- |
-| `/` | [`index.astro`](../../web/src/pages/index.astro) | Current releases with question count, number of results and licence |
-| `/benchmarks/<id>/<version>/` | [`[version].astro`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/%5Bversion%5D.astro) | Leaderboard, comparisons and the release article |
+| `/` | [`index.astro`](../../web/src/pages/index.astro) | Hero with a generative particle field, current releases and the quickstart |
+| `/benchmarks/<id>/` | [`index.astro`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/index.astro) | The latest release of a benchmark: leaderboard, charts, area atlas, method, run and cite |
+| `/benchmarks/<id>/<version>/` | [`[version].astro`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/%5Bversion%5D.astro) | An older release; for the latest release, a redirect to `/benchmarks/<id>/` |
+| `/benchmarks/<id>/<version>/results.csv`, `results.json` | [`results.csv.ts`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/%5Bversion%5D/results.csv.ts), [`results.json.ts`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/%5Bversion%5D/results.json.ts) | Downloads; they always stay at the versioned path |
 | `/benchmarks/1779-ie-me/1.0.0/` | [`astro.config.mjs`](../../web/astro.config.mjs) | Redirect from the ID used before the rename |
 
-[`Leaderboard.astro`](../../web/src/components/Leaderboard.astro) groups results by protocol and shows a selector when there is more than one; it ranks by the count metric ÷ items when the release declares one. Column headers sort by keyboard or click. [`Comparisons.astro`](../../web/src/components/Comparisons.astro) draws the metric bars, accuracy against response time, and topic accuracy. The note under the table switches between "Submit a model result", "Score your own run" and "Official evaluator pending" from the catalog's `submission_open` and `evaluation_available`.
+Both release routes render [`ReleasePage.astro`](../../web/src/components/ReleasePage.astro). `latestReleases()`, `benchmarkPath()` and `dataPath()` in [`catalog.ts`](../../web/src/lib/catalog.ts) decide which URL a release lives at.
+
+[`Leaderboard.astro`](../../web/src/components/Leaderboard.astro) groups results by protocol and shows a selector when there is more than one; it ranks by the count metric ÷ items when the release declares one. Column headers sort by keyboard or click. The note under the table switches between "Submit a model result", "Score your own run" and "Official evaluator pending" from the catalog's `submission_open` and `evaluation_available`.
+
+[`Charts.astro`](../../web/src/components/Charts.astro) draws rank bars, accuracy against response time, metric dumbbells and latency spread as static SVG from [`viz.ts`](../../web/src/lib/viz.ts) and [`vizData.ts`](../../web/src/lib/vizData.ts), with Wilson intervals from [`stats.ts`](../../web/src/lib/stats.ts). [`AreaAtlas.astro`](../../web/src/components/AreaAtlas.astro) groups the topics into the areas in [`areas.ts`](../../web/src/lib/areas.ts).
+
+Each model keeps one colour across the table, charts and atlas, in result order ([`palette.ts`](../../web/src/lib/palette.ts)); cells are shaded by value on a separate heat ramp. The visual rules are in [`DESIGN.md`](../../DESIGN.md).
 
 ## Tests
 

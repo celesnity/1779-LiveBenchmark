@@ -62,7 +62,7 @@ The dummy benchmark in `test_second_benchmark_evaluation_and_publication` is wha
 ## The site tests [#site-tests]
 
 - [`ranking.test.mjs`](../../web/src/lib/ranking.test.mjs): ties share a rank and keep a stable order by ID; ascending metrics sort with missing values last.
-- [`benchmark.spec.ts`](../../web/tests/benchmark.spec.ts): the old URL `/benchmarks/1779-ie-me/1.0.0/` redirects; the published Sonnet row shows `249 / 448`, 55.6 %, 76.6 %, 74.5 % and 40 trap follows; keyboard sorting by median response time; the comparison, percentile and topic controls; a 390 px wide phone layout without horizontal overflow.
+- [`benchmark.spec.ts`](../../web/tests/benchmark.spec.ts): the old URLs `/benchmarks/1779-ie-me/1.0.0/` and `/benchmarks/1779-ie-me-reasoning-benchmark/1.0.0/` redirect to `/benchmarks/1779-ie-me-reasoning-benchmark/`; the published Sonnet row in the results matrix; keyboard sorting by metrics and topics; the topic metric switch; the chart controls; method and the versioned CSV and JSON downloads; the area atlas opening a topic in the matrix; a 390 px wide phone layout without horizontal overflow.
 
 [`playwright.config.ts`](../../web/playwright.config.ts) starts the preview server itself and reads an optional `CHROMIUM_PATH` for the browser binary. The site tests need `web/src/generated/catalog.json`, so run `export-catalog` first.
 
