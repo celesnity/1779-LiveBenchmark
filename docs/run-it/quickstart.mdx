@@ -63,28 +63,15 @@ The dry run needs no model credentials and takes a minute; a full run takes as l
       --judge-backend openai --judge-model YOUR_JUDGE_MODEL \
       --judge-reference-steps runs/ie-me-full-reference-steps.json
     ```
-    These write `numeric-report.json` and `evaluation.json` in the run directory. See [Report format](/reference/report-format).
+    These write `numeric-report.json` and `evaluation.json` in the run directory. See [Report format](../reference/report-format.mdx).
   </Step>
 </Steps>
 
-<Accordions>
-  <Accordion title="Error: This output directory belongs to a different run">
-    The directory's `run.json` records different settings or a different split. Use a new `--out` directory for every model or configuration.
-  </Accordion>
-  <Accordion title="Error: another process holds the run directory lock">
-    Each run directory has a `.lock` file. Another `run` or `eval` is using it; wait for it or stop it.
-  </Accordion>
-  <Accordion title="Could not download the pinned dataset">
-    Check network access, use `--offline` after a successful fetch, or pass the original release file with `--dataset-file PATH`.
-  </Accordion>
-  <Accordion title="Resume the run to finish all responses before evaluation">
-    Some items failed (the run exits with status 1). Rerun the same `run` command; only missing items are sent again.
-  </Accordion>
-</Accordions>
+If a step stops with an `Error:` line (a directory that belongs to a different run, a held lock, a failed download, missing responses), see [Troubleshooting](./troubleshooting.mdx).
 
 ## Next
 
 <Cards>
-  <Card title="Connect a model" href="/run-it/models">backends, endpoints, keys and generation settings</Card>
-  <Card title="Scoring" href="/benchmark/scoring">what the judge and the numeric parser compute</Card>
+  <Card title="Connect a model" href="/run-it/models" icon="plug">backends, endpoints, keys and generation settings</Card>
+  <Card title="Scoring" href="/benchmarks/ie-me/scoring" icon="scale">what the judge and the numeric parser compute</Card>
 </Cards>

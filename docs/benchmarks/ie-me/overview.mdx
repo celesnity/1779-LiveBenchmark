@@ -1,0 +1,104 @@
+---
+title: IE/ME Reasoning Benchmark
+description: Benchmark card for IE/ME v1.0.0, covering what it measures, its data, scoring, leaderboard and where it came from.
+icon: target
+sources: [src/livebench/benchmarks/ie_me/benchmark.toml, src/livebench/benchmarks/ie_me/dataset.py, web/src/content/1779-ie-me-reasoning-benchmark/1.0.0.md, results/1779-ie-me-reasoning-benchmark/]
+---
+
+A high score means a model chose an engineering method and carried it through every requested part of an industrial or manufacturing problem; it says nothing about topics outside this uneven mix.
+
+Each question of the 1779 IE/ME Reasoning Benchmark asks for several values, so a model earns whole-question credit only when every requested part is right.
+
+| | |
+| --- | --- |
+| Measures | Choosing an engineering method and carrying it through a complete IE/ME problem |
+| Dataset | 448 questions, 1,602 answer parts, 22 topics; see [Dataset](./dataset.mdx) |
+| Metric | Whole-question accuracy, 0 to 100 %, higher is better |
+| Judge | Baselines: historical `ieme-published`; CLI: an LLM judge you configure, a grade import or the numeric parser |
+| Version | Release `1.0.0`, prompt version `1.0.0`, Hub revision `bff5774f…` |
+| Benchmark ID | `1779-ie-me-reasoning-benchmark` (was `1779-ie-me` before 2026-12-03) |
+
+## What it measures [#measures]
+
+The release manifest ([`benchmark.toml`](../../../src/livebench/benchmarks/ie_me/benchmark.toml)) declares the metrics every result reports:
+
+| Metric key | Label | Unit | Better |
+| --- | --- | --- | --- |
+| `whole` | Whole-question accuracy (primary) | percentage | higher |
+| `fully-correct` | Fully correct | count | higher |
+| `judged-parts` | Part accuracy · judge | percentage | higher |
+| `numeric-parts` | Part accuracy · numeric | percentage | higher |
+| `trap-follows` | Trap follows | count | lower |
+| `median-seconds` | Median response time | seconds | lower |
+| `p95-seconds` | P95 response time | seconds | lower |
+
+The leaderboard ranks by `fully-correct` divided by the number of questions, shown as a percentage. Per-topic results add `whole` and `parts` accuracy from numeric final answers. [Scoring](./scoring.mdx) explains how each number is produced.
+
+### How a model is prompted
+
+The model receives the question with one fixed instruction (prompt version `1.0.0`; the text is `INSTRUCTION` in [`dataset.py`](../../../src/livebench/benchmarks/ie_me/dataset.py)): solve the problem, show the reasoning step by step, name each formula or method, substitute the values, compute, and end with a line starting `Final answer:` that gives every requested part. Reference answers, the worked solution and the trap fields are never sent to the model.
+
+### Worked example
+
+The [release page](../../../web/src/content/1779-ie-me-reasoning-benchmark/1.0.0.md) carries an illustrative question. A batch of 50 brackets is machined on one CNC mill with 120 minutes of setup and 6 minutes per bracket. The question asks for three values:
+
+| Requested result | Calculation | Answer |
+| --- | --- | --- |
+| Average time per bracket | (120 + 50 × 6) ÷ 50 | 8.4 min |
+| Average production rate | 60 ÷ 8.4 | 7.14 per hour |
+| Total batch time | 120 + 50 × 6 | 420 min |
+
+A model that uses the cycle time as the time per bracket gets the first two parts wrong: one of three parts, and no whole-question credit.
+
+### How the questions were chosen
+
+The benchmark selects scenarios that a reference solver repeatedly misses with the question alone and solves with relevant engineering context. Expected answers are cross-checked before a question is assigned to a split. Each question also records a planned wrong method, the **trap**, used to measure how often a model follows it.
+
+## Dataset
+
+The questions are on Hugging Face as [`1779-lab/1779-IE-ME-Reasoning-Benchmark`](https://huggingface.co/datasets/1779-lab/1779-IE-ME-Reasoning-Benchmark) under CC BY 4.0, not in this repository. The CLI downloads them at one pinned revision and refuses a file whose SHA-256 differs from the manifest. `full` (448 questions) is the only ranked split; `dev` (96) and `eval` (352) are for local work. Splits, checksums, the row schema, the 22 topics and known issues are on [Dataset](./dataset.mdx).
+
+## Scoring
+
+`livebench eval` scores a saved run with an LLM judge you configure, an import of existing grade counts, or a numeric-only report. Every score records the grading protocol that produced it, and only scores under one protocol are ranked together. The judge also gives each question a worked score from method agreement and fixed reference steps, and checks the trap in a separate call. The details are on [Scoring](./scoring.mdx).
+
+## Leaderboard
+
+The four published baselines on the full split, ranked by whole-question accuracy. Every number is read from the result file linked in its row; all metrics are on [Leaderboard](./leaderboard.mdx).
+
+| Rank | Model | Provider | Whole-question accuracy | Fully correct | Committed | Result file |
+| ---: | --- | --- | ---: | ---: | --- | --- |
+| 1 | Claude Sonnet 5.5 | Anthropic | 55.6% | 249 / 448 | 2026-12-02 | [`claude-sonnet-5-5.json`](../../../results/1779-ie-me-reasoning-benchmark/1.0.0/full/baselines/claude-sonnet-5-5.json) |
+| 2 | Claude Haiku 5.5 | Anthropic | 33.3% | 149 / 448 | 2026-12-02 | [`claude-haiku-5-5.json`](../../../results/1779-ie-me-reasoning-benchmark/1.0.0/full/baselines/claude-haiku-5-5.json) |
+| 3 | GPT-6 Luna | OpenAI | 26.8% | 120 / 448 | 2026-12-02 | [`gpt-6-luna.json`](../../../results/1779-ie-me-reasoning-benchmark/1.0.0/full/baselines/gpt-6-luna.json) |
+| 4 | Gemma 4 E4B | Google | 5.4% | 24 / 448 | 2026-12-02 | [`gemma4-e4b.json`](../../../results/1779-ie-me-reasoning-benchmark/1.0.0/full/baselines/gemma4-e4b.json) |
+
+All four use the `ieme-published` protocol. The files carry no run date; "Committed" is the date of pull request #1 (on 2026-12-03 the rename changed the benchmark ID inside the files and their paths, not their scores). Scores from the CLI judge use another protocol and do not belong in this table.
+
+## Run it
+
+```bash
+uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --version 1.0.0 \
+  --backend ollama --model gemma4:e4b --workers 4 --num-ctx 65536 \
+  --max-output-tokens 32000 --out runs/gemma4-full
+uv run --locked --no-dev livebench eval --run-dir runs/gemma4-full --numeric-only
+```
+
+The [Quickstart](../../run-it/quickstart.mdx) goes from a fresh clone to a scored run; [Connect a model](../../run-it/models.mdx) covers hosted endpoints.
+
+## Provenance
+
+| Date | Change | Record |
+| --- | --- | --- |
+| 2026-12-02 | Release 1.0.0: dataset pinned, four baselines, CLI and site | #1, [Decisions](../../research/decisions.mdx#pin-everything) |
+| 2026-12-03 | Benchmark ID renamed from `1779-ie-me`; old site URL redirects | commit `95211c6`, [Decisions](../../research/decisions.mdx#rename) |
+| 2026-12-03 | CLI judge, grade import and numeric report added under their own protocols | commit `37423ff`, [Decisions](../../research/decisions.mdx#own-protocol) |
+
+The benchmark is built by 1779 Lab. The release page's own changelog lists one version: 1.0.0, the initial dataset release with four published model results on the full set. Ranked submissions wait for the official grading procedure; the plan is on [Roadmap](../../research/roadmap.mdx). The full release report is at [docs.celesnity.com](https://docs.celesnity.com/newcomen/benchmarks/ie-me-reasoning-benchmark/).
+
+## Limits
+
+- The topic mix is intentionally uneven: one topic (manual assembly and line balancing) has 100 of the 448 questions. See [Dataset](./dataset.mdx#known-issues).
+- Prior training exposure of the models is uncertain.
+- Response time depends on the endpoint, infrastructure and generation settings; compare it only between runs on comparable setups.
+- The four baselines were graded under the historical `ieme-published` protocol. Scores from the CLI judge use a different protocol and are not directly comparable. Ranked submissions are pending a standard judge configuration.

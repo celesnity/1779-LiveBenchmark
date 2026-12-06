@@ -5,7 +5,12 @@ description: What changed in each merged change, newest first.
 
 ## 2026-12-06
 
-- The docs are Fumadocs now: navigation in `meta.json` files instead of `docs.json`, and Fumadocs components (`Callout`, `Cards`, `Steps`, `Tabs`, `TypeTable`) instead of Mintlify's. Pages that were spread across folders moved into their tab's folder. (#3)
+- Docs redesign: the IE/ME pages are a benchmark card under `benchmarks/ie-me/`, with leaderboard numbers checked against `results/`. New testing, troubleshooting and roadmap pages, and decisions in one format. (#4)
+- The docs are Fumadocs now: navigation in `meta.json` files, and Fumadocs components (`Callout`, `Cards`, `Steps`, `Tabs`, `TypeTable`) instead of Mintlify's. Pages that were spread across folders moved into their tab's folder. (#3)
+
+## 2026-12-05
+
+- Technical docs for Plan in `docs/`: benchmark, run, reference and develop pages, decisions and this changelog. The Docs workflow checks on every pull request that `docs/` is valid and that pages whose `sources:` name a changed file were updated (`skip-docs` label to opt out); Claude writes docs in CI only on the `docs-write` label. (#2)
 
 ## 2026-12-03
 

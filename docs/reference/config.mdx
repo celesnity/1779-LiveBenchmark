@@ -9,13 +9,13 @@ The CLI has no config file.
 
 Run settings come from flags, then environment variables, then built-in defaults; a benchmark version is defined by its TOML manifest, which ships inside the package.
 
-## Environment variables
+## Environment variables [#environment]
 
 | Variable | Used by | Meaning |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | `run`, `eval` | Key for `--backend openai` / `--judge-backend openai` |
 | `ANTHROPIC_API_KEY` | `run`, `eval` | Key for the Anthropic backend |
-| `API_KEY` | `run`, `eval` | Fallback key for any backend; the only key Ollama reads |
+| `API_KEY` | `run`, `eval` | Fallback key for any backend in `run`; the only key Ollama reads, so in `eval` the judge reads it only for Ollama |
 | `ANTHROPIC_WORKSPACE_ID` | `run`, `eval` | Sent as `anthropic-workspace-id` |
 | `BASE_URL` | `run` | Endpoint when `--endpoint` is not given |
 | `REASONING_EFFORT` | `run` | Effort when `--reasoning-effort` is not given |

@@ -1,0 +1,124 @@
+---
+title: Troubleshooting runs and scoring
+description: The errors livebench prints when a fetch, run, evaluation or submission stops, what causes each and how to fix it.
+icon: bug
+sources: [src/livebench/cli.py, src/livebench/datasets.py, src/livebench/runner.py, src/livebench/providers.py, src/livebench/evaluation.py, src/livebench/publication.py, src/livebench/benchmarks/ie_me/judge.py, src/livebench/benchmarks/ie_me/report_judge.py]
+---
+
+A command that stops prints one `Error: …` line and exits with status 1, so start from that line and the run directory it names.
+
+Saved work is never thrown away: responses, judge decisions and the reference plan are written as they arrive, so the fix is almost always to correct the cause and rerun the same command. Ctrl-C prints "Interrupted. Saved work will be reused on resume." and exits with 130.
+
+## Fetching the dataset
+
+<Accordions type="multiple">
+  <Accordion title="Could not download the pinned dataset">
+    **Cause.** `hf_hub_download` failed: no network, the Hub refused the request, or `--offline` was set and the file is not in the local Hugging Face cache ([`datasets.py`](../../src/livebench/datasets.py)).
+
+    **Fix.** Check network access, use `--offline` only after a successful `fetch`, or pass the original release file with `--dataset-file PATH`.
+  </Accordion>
+  <Accordion title="Dataset checksum mismatch for PATH">
+    **Cause.** The file's SHA-256 differs from the one pinned for the split in the manifest. A local copy given with `--dataset-file` must be the original release file.
+
+    **Fix.** Fetch the pinned file again with `livebench fetch`, or point `--dataset-file` at the unchanged original.
+  </Accordion>
+  <Accordion title="Dataset size does not match the release manifest, or Dataset contains duplicate item IDs">
+    **Cause.** The file parsed, but its row count differs from the split's `items` in the manifest, or an item ID repeats.
+
+    **Fix.** Use the split file the manifest names (`data.jsonl`, `dev.jsonl` or `eval.jsonl`) with the matching `--split`.
+  </Accordion>
+</Accordions>
+
+## Running a model
+
+<Accordions type="multiple">
+  <Accordion title="Error: This output directory belongs to a different run">
+    **Cause.** The directory's `run.json` records different settings or a different split ([`runner.py`](../../src/livebench/runner.py)).
+
+    **Fix.** Use a new `--out` directory for every model or configuration. Reuse a directory only to resume the same run.
+  </Accordion>
+  <Accordion title="Error: another process holds the run directory lock">
+    **Cause.** Each run directory has a `.lock` file, taken without waiting by `run`, `eval` and `submission prepare`. Another process is using it.
+
+    **Fix.** Wait for the other process or stop it, then rerun.
+  </Accordion>
+  <Accordion title="The run ends with Failed ID lines and exit status 1">
+    **Cause.** Some requests failed after their retries: a connection error ("Provider connection failed"), HTTP 429 or 5xx four times in a row, any other HTTP error ("Provider returned HTTP N"), or a reply that could not be parsed ("Provider returned an invalid response"). See [Retries and failures](./models.mdx#retries).
+
+    **Fix.** Rerun the same `run` command with the same directory; only the missing items are sent again.
+  </Accordion>
+  <Accordion title="Set OPENAI_API_KEY or API_KEY, or Set JUDGE_API_KEY or …">
+    **Cause.** A key is required for the Anthropic backend and for `api.openai.com`, for the model and for the judge; none was found in the environment.
+
+    **Fix.** Export the backend's key variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`) or `API_KEY`; for the judge, `JUDGE_API_KEY` or the backend's variable. See [Configuration](../reference/config.mdx#environment).
+  </Accordion>
+  <Accordion title="--max-output-tokens must be smaller than --num-ctx for Ollama">
+    **Cause.** For Ollama the output limit must fit inside the context size (default `65536`).
+
+    **Fix.** Lower `--max-output-tokens` or raise `--num-ctx`.
+  </Accordion>
+  <Accordion title="--num-ctx must be positive and is available for Ollama, or --adaptive-thinking is available for Anthropic">
+    **Cause.** A backend-specific flag was passed to another backend. `--num-ctx` is Ollama only; `--adaptive-thinking` is Anthropic only.
+
+    **Fix.** Drop the flag. See the [generation settings](./models.mdx#generation-settings) per backend.
+  </Accordion>
+  <Accordion title="Endpoint URLs cannot contain credentials, query parameters or fragments">
+    **Cause.** `--endpoint`, `BASE_URL`, `--judge-endpoint` or `JUDGE_BASE_URL` holds a user, password, `?query` or `#fragment`.
+
+    **Fix.** Pass the bare base URL and put the key in its environment variable.
+  </Accordion>
+</Accordions>
+
+## Scoring a run
+
+<Accordions type="multiple">
+  <Accordion title="Resume the run to finish all responses before evaluation">
+    **Cause.** Some items failed during the run, so `responses.jsonl` does not cover the split ([`evaluation.py`](../../src/livebench/evaluation.py)).
+
+    **Fix.** Rerun the same `run` command; only missing items are sent again. Then evaluate.
+  </Accordion>
+  <Accordion title="Provide the source grade file with --grades-file, choose --judge-model, or use --numeric-only">
+    **Cause.** `livebench eval` was called without one of its three modes, so it fell back to the grade import with no file.
+
+    **Fix.** Add one of the three flags. See [Scoring](../benchmarks/ie-me/scoring.mdx).
+  </Accordion>
+  <Accordion title="Could not process ID: Judge returned invalid … JSON twice. Rerun to resume.">
+    **Cause.** The judge model's reply did not match the expected JSON shape on the first try and on the one retry ([`report_judge.py`](../../src/livebench/benchmarks/ie_me/report_judge.py)).
+
+    **Fix.** Rerun the same `eval` command. Completed judgments in `judge-progress/` are kept, so only unfinished items are sent again. If one item keeps failing, raise `--judge-max-output-tokens` or choose another judge model.
+  </Accordion>
+  <Accordion title="Another run is preparing this reference plan. Rerun to resume.">
+    **Cause.** Another `eval` holds the lock on the shared reference plan (`<plan>.lock`).
+
+    **Fix.** Wait for it to finish, then rerun; the plan it wrote is reused.
+  </Accordion>
+  <Accordion title="Reference plan belongs to a different dataset or judge, or Judge checkpoint does not match this run">
+    **Cause.** The plan given with `--judge-reference-steps`, or a checkpoint in `judge-progress/`, was made for another selection, judge setting or prompt.
+
+    **Fix.** Pass a new `--judge-reference-steps` path, or omit it to use the default location for this configuration.
+  </Accordion>
+  <Accordion title="Source grade file errors: Unknown or repeated grade, invalid source grade part counts">
+    **Cause.** The file for `--grades-file` must hold exactly one object per question, with `parts_total` equal to the question's number of parts and `0 ≤ parts_correct ≤ parts_total` ([`judge.py`](../../src/livebench/benchmarks/ie_me/judge.py)).
+
+    **Fix.** Correct the named entry. The format is under [Importing grades](../benchmarks/ie-me/scoring.mdx#grade-import).
+  </Accordion>
+</Accordions>
+
+## Submitting
+
+<Accordions type="multiple">
+  <Accordion title="Ranked submissions open when an official ranking configuration is available">
+    **Cause.** The built-in release sets `ranked_submissions=False`, so `submission prepare` refuses ([`publication.py`](../../src/livebench/publication.py)).
+
+    **Fix.** None yet: ranked submissions wait for the official grading procedure. See [Submit a result](./submit.mdx) and the [Roadmap](../research/roadmap.mdx).
+  </Accordion>
+  <Accordion title="Use a full commit SHA in a Hugging Face or raw GitHub file URL">
+    **Cause.** An evidence URL is not on `huggingface.co` or `raw.githubusercontent.com`, or is not pinned to a 40-character commit.
+
+    **Fix.** Link the files at their commit, for example `https://huggingface.co/datasets/OWNER/NAME/resolve/<40-hex commit>/responses.jsonl`.
+  </Accordion>
+</Accordions>
+
+## Still stuck
+
+Collect the output of `uv run --locked livebench --version`, the full command, the `Error:` line and the run directory's `run.json` (it records the selection and settings, never a key), and share them with the maintainers in your pull request.

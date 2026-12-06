@@ -22,7 +22,7 @@ runs/my-model/
 runs/judge-reference-steps/<fp>.json   shared reference plan (default location)
 ```
 
-`<fp>` is the first 24 hex characters of a fingerprint over the inputs, so a changed judge, prompt or response file starts a new checkpoint instead of reusing the wrong one.
+`<fp>` is the first 24 hex characters of a fingerprint over the inputs, so a changed judge, prompt or response file starts a new checkpoint instead of reusing the wrong one. The reference plan's fingerprint covers the selection, the judge settings and the reference-steps prompt; the judge checkpoint's adds the protocol, the evaluator version, the checksum of `responses.jsonl`, all three prompts and the plan's checksum.
 
 ## `run.json`
 
@@ -44,11 +44,12 @@ One `Response` per line: `id`, `answer`, `finish_reason`, `usage` (`prompt_token
 
 | Field | Meaning |
 | --- | --- |
+| `schema_version` | `1` |
 | `selection` | Copied from `run.json` |
 | `protocol`, `evaluator_version` | E.g. `ieme-report-worked-v1`, `1.0.0` |
 | `responses_sha256` | SHA-256 of `responses.jsonl` at evaluation time |
 | `grades` | One per question: `id`, `metrics` and `details` |
-| `metrics` | Aggregate metrics, see [Scoring](/benchmark/scoring) |
+| `metrics` | Aggregate metrics, see [Scoring](../benchmarks/ie-me/scoring.mdx) |
 | `topics` | Per-topic `id`, `label`, `items` and `whole` / `parts` numeric accuracy |
 | `source_grades_sha256` | Grade import only: SHA-256 of the grade file |
 | `judge` | Judge only: `settings`, `prompt_sha256`, `reference_steps_sha256` |
@@ -58,7 +59,7 @@ Per-question `metrics` always include `parts-correct`, `parts-total`, `numeric-c
 
 ## `numeric-report.json`
 
-Reproduces the source benchmark's `script/chapter_accuracy.py` and `script/cal_latency.py`. Top level: `run` (directory name), the methods used (`population` standard deviation, linear-interpolated percentiles, numeric final answers), `selection`, `responses_sha256` and one `models` entry. That entry carries overall response-time statistics (`count`, `mean_seconds`, `std_dev_seconds`, `min_seconds`, `median_seconds`, `p90_seconds`, `p95_seconds`, `max_seconds`, rounded to four decimals) and a `chapters` list. Each chapter has its response, question, scored and correct counts, `whole_accuracy_pct`, `part_accuracy_pct` and its own `response_time`.
+Reproduces the source benchmark's `script/chapter_accuracy.py` and `script/cal_latency.py`. Top level: `run` (directory name), the methods used (`population` standard deviation, linear-interpolated percentiles, numeric final answers), `selection`, `responses_sha256` and one `models` entry. That entry carries `model`, `source_files` (`responses.jsonl`), overall response-time statistics (`count`, `mean_seconds`, `std_dev_seconds`, `min_seconds`, `median_seconds`, `p90_seconds`, `p95_seconds`, `max_seconds`) and a `chapters` list. The mean, standard deviation, median, p90 and p95 are rounded to four decimals; the minimum and maximum are the recorded values. Each chapter has its response, question, scored and correct counts, `whole_accuracy_pct`, `part_accuracy_pct` and its own `response_time`.
 
 ## Result summaries
 
@@ -66,6 +67,7 @@ Files under [`results/`](../../results/) are `Result` objects at `results/<bench
 
 | Field | Meaning |
 | --- | --- |
+| `schema_version` | `1` |
 | `id`, `model`, `name`, `provider` | Identity and display labels |
 | `selection`, `items` | Release, split and question count (must be the full ranking split) |
 | `protocol`, `origin` | Grading protocol; `baseline` or `submission` |

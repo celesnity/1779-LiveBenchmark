@@ -27,7 +27,7 @@ uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --version 
 
 These are the settings the README gives for the archived hosted runs. Use the exact model ID; `--model-revision` records a revision label in `run.json`.
 
-## Generation settings
+## Generation settings [#generation-settings]
 
 | Flag | Default | Ollama | OpenAI-compatible | Anthropic |
 | --- | --- | --- | --- | --- |
@@ -42,9 +42,9 @@ For Ollama, `--max-output-tokens` must be smaller than the context size. Every r
 
 Each line of `responses.jsonl` holds the item `id`, the `answer`, the provider's `finish_reason`, normalised token `usage` and `seconds`. Text inside `<think>…</think>` is removed from the answer. Anthropic prompt tokens include cache reads and cache writes. `seconds` runs from the first request to the parsed response, retries included, and is rounded to 0.1 s for this release.
 
-## Retries and failures
+## Retries and failures [#retries]
 
-A request is tried up to four times. Connection errors, HTTP 429 and HTTP 5xx are retried after 1, 2 and 4 seconds; any other HTTP error or an unparsable response fails the item at once. Failed items are logged and skipped, the run exits with status 1, and the next run with the same directory sends only the missing items. `--timeout` (default 900 s) applies to each HTTP request and `--workers` (default 4) sets how many run in parallel.
+A request is tried up to four times. Connection errors, HTTP 429 and HTTP 5xx are retried after 1, 2 and 4 seconds; any other HTTP error or an unparsable response fails the item at once. Failed items are logged and skipped, the run exits with status 1, and the next run with the same directory sends only the missing items. `--timeout` (default 900 s) applies to each HTTP request and `--workers` (default 4) sets how many run in parallel. The error messages and their fixes are on [Troubleshooting](./troubleshooting.mdx).
 
 ## Adding a backend
 

@@ -54,7 +54,7 @@ Takes every `fetch` flag, plus:
 
 | Flag | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `--backend` | `openai`, `anthropic`, `ollama` | `ollama` | Model transport, see [Connect a model](/run-it/models) |
+| `--backend` | `openai`, `anthropic`, `ollama` | `ollama` | Model transport, see [Connect a model](../run-it/models.mdx) |
 | `--model` | string | required | Exact model ID sent to the endpoint |
 | `--model-revision` | string | none | Revision label recorded in `run.json` |
 | `--endpoint` | URL | `BASE_URL` or the backend default | Base URL of the API |
@@ -87,12 +87,12 @@ Prints the path of the file it wrote. With none of the three modes it uses the g
 | `--judge-backend` | `openai`, `anthropic`, `ollama` | `openai` | Judge transport |
 | `--judge-endpoint` | URL | `JUDGE_BASE_URL` or the backend default | Judge base URL |
 | `--judge-reasoning-effort` | string | none | Judge effort; turns on adaptive thinking for Anthropic |
-| `--judge-reference-steps` | path | `<run-dir parent>/judge-reference-steps/<fingerprint>.json` | Reference plan to reuse or create; requires `--judge-model` |
+| `--judge-reference-steps` | path | `<run-dir parent>/judge-reference-steps/<fp>.json` (first 24 hex characters of the fingerprint) | Reference plan to reuse or create; requires `--judge-model` |
 | `--judge-workers` | int | `4` | Parallel judge calls |
 | `--judge-timeout` | float, seconds | `180` | Per-request HTTP timeout |
 | `--judge-max-output-tokens` | int | `8192` | Judge output limit; below `65536` for Ollama, whose judge context is fixed at `65536` |
 
-The judge key is `JUDGE_API_KEY`, else the backend's key variable. See [Scoring](/benchmark/scoring).
+The judge key is `JUDGE_API_KEY`, else the backend's key variable. See [Scoring](../benchmarks/ie-me/scoring.mdx).
 
 ## `livebench submission`
 
@@ -111,7 +111,7 @@ livebench submission verify-evidence SUMMARY --responses FILE --grades FILE [--d
 | `--out` | required | Directory for the summary, normally `results/<benchmark>/<version>/full/submissions` |
 | `--results` | `results` | Folder that `validate` reads |
 
-`validate` prints `Validated N results`; `verify-evidence` prints `Verified result evidence and item coverage`. `prepare` is closed for the current release, see [Submit a result](/run-it/submit).
+`validate` prints `Validated N results`; `verify-evidence` prints `Verified result evidence and item coverage`. `prepare` is closed for the current release, see [Submit a result](../run-it/submit.mdx).
 
 ## `livebench export-catalog`
 
@@ -119,4 +119,4 @@ livebench submission verify-evidence SUMMARY --responses FILE --grades FILE [--d
 livebench export-catalog --out web/src/generated/catalog.json [--results results]
 ```
 
-Validates every result file, then writes one JSON entry per release: the manifest, `current`, `evaluation_available`, `submission_open`, `active_protocol` and the results. The site build needs this file; see [Website](/develop/website).
+Validates every result file, then writes one JSON entry per release: the manifest, `current`, `evaluation_available`, `submission_open`, `active_protocol` and the results. The site build needs this file; see [Website](../develop/website.mdx).

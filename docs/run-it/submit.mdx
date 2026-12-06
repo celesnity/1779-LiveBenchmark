@@ -7,7 +7,7 @@ sources: [CONTRIBUTING.md, src/livebench/publication.py, src/livebench/registry.
 
 Ranked IE/ME submissions are pending the official grading procedure.
 
-The tooling for them exists and is tested, but the built-in release has `ranked_submissions=False`, so `livebench submission prepare` stops with "Ranked submissions open when an official ranking configuration is available". This page describes the path as [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the code define it, so the process is ready when the procedure is announced.
+The tooling for them exists and is tested, but the built-in release has `ranked_submissions=False`, so `livebench submission prepare` stops with "Ranked submissions open when an official ranking configuration is available". This page describes the path as [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the code define it, so the process is ready when the procedure is announced. What has to happen first is on the [Roadmap](../research/roadmap.mdx).
 
 ```mermaid
 sequenceDiagram
@@ -19,7 +19,7 @@ sequenceDiagram
   You->>CLI: run (full split) and eval (official procedure)
   You->>Hub: publish responses.jsonl and evaluation.json
   You->>CLI: submission prepare with commit-pinned URLs
-  CLI-->>You: results/.../submissions/run-<id>.json
+  CLI-->>You: results/.../submissions/<id>.json
   You->>PR: summary JSON and evidence links
   CI->>CI: submission validate (offline)
   Note over PR: Maintainers download the evidence and run verify-evidence
@@ -38,7 +38,7 @@ sequenceDiagram
   <Step>
     ### Run and grade
 
-    Complete the full run ([Quickstart](/run-it/quickstart)) and grade it with the official procedure once announced. Check that all 448 responses and grades are present.
+    Complete the full run ([Quickstart](./quickstart.mdx)) and grade it with the official procedure once announced. Check that all 448 responses and grades are present.
   </Step>
   <Step>
     ### Publish the evidence
@@ -57,7 +57,7 @@ sequenceDiagram
       --grades-url "$COMMIT_PINNED_GRADES_URL"
     uv run --locked livebench submission validate
     ```
-    `prepare` checks the run against the release, recomputes the checksums of both files and writes `run-<id>.json`. The ID is the first 24 hex characters of a SHA-256 over the protocol and the run settings, so distinct configurations get distinct rows and a corrected run with the same configuration and protocol replaces its own summary.
+    `prepare` checks the run against the release, recomputes the checksums of both files and writes `<id>.json`. The ID is `run-` followed by the first 24 hex characters of a SHA-256 over the protocol and the run settings, so distinct configurations get distinct rows and a corrected run with the same configuration and protocol replaces its own summary.
   </Step>
   <Step>
     ### Open the pull request

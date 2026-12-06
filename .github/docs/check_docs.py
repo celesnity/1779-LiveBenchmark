@@ -5,15 +5,16 @@
 
 """Check a repository's docs folder before Plan syncs it.
 
-Usage: check_docs.py [docs_dir] [--base REF] [--skip-freshness]   (docs_dir defaults to docs)
+Usage: check_docs.py [docs_dir] [--base REF] [--pr N] [--skip-freshness]   (docs_dir defaults to docs)
 
 The docs are Fumadocs: MDX pages, `meta.json` files for the navigation (Fumadocs page conventions) and the
 fumadocs-ui components Plan renders (see references/authoring.md).
 
 With --base (a branch or commit, e.g. origin/main), it also checks the docs follow the change: every file the
 branch changed (committed or not) is looked up in the pages' `sources:`. A page that documents a changed file
-must change too, or the check fails and names it; changed code that no page documents is a warning, and so is a
-change with no changelog entry. --skip-freshness turns this off (CI passes it for the `skip-docs` label).
+must change too, or the check fails and names it, and so does changed code with no changelog entry; changed
+code that no page documents is a warning. With --pr N, a changelog that does not mention `#N` yet is a warning.
+--skip-freshness turns this off (CI passes it for the `skip-docs` label).
 
 Errors (exit 1): docs/meta.json missing, a meta.json that is not valid JSON or has fields of the wrong type,
 `pages` entries that name no page or folder, a page or folder listed twice, pages without a title or
@@ -23,7 +24,9 @@ required attribute, `import`/`export` lines, unclosed code fences or `:::` direc
 Warnings: pages in no meta.json, unused meta.json files, pages without `sources:`, front matter keys Plan does
 not read, code fences without a language or with options Plan ignores, a `# heading` repeating the title, long
 descriptions, a description that repeats the title or another page's, long ledes, em dashes, icon names Plan
-cannot draw, `{…}` expressions, changelog headings that are not dates in order. Standard library only.
+cannot draw, `{…}` expressions, changelog headings that are not dates in order, pages over ~3,000 words,
+lines over 1,500 characters, mentions of Mintlify's `docs.json`, a "What's new" section on the landing page
+(the changelog owns that). Standard library only.
 """
 
 from __future__ import annotations
@@ -108,6 +111,11 @@ SEPARATOR = re.compile(r"^---(?:\[([^\]]*)\])?(.*?)---$")
 META_LINK = re.compile(r"^(?:external:)?(?:\[([^\]]*)\])?\[([^\]]+)\]\(([^)]+)\)$")
 FENCE_OPTION = re.compile(r"""([\w-]+)=("[^"]*"|'[^']*'|\S+)|(\S+)""")
 FENCE_OPTIONS = {"title", "tab", "lineNumbers"}
+# a page longer than this is split by the reader's question; a longer line is split into paragraphs or a list
+MAX_WORDS = 3000
+MAX_LINE = 1500
+WORD = re.compile(r"[^\W_][\w'’-]*")
+WHATS_NEW = re.compile(r"^#{2,3}\s+what['’]s new\b", re.IGNORECASE)
 DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:\s*\[#[^\]]+\])?$")
 LEDE_WORDS = 45
 # changed files that never need a docs change: tests, lock files, CI, editor and tool settings, Markdown outside
@@ -676,6 +684,40 @@ def check_changelog(lines: list[tuple[int, str]], where: str, report: Report) ->
         previous = match.group(1)
 
 
+def check_shape(page: Path, docs: Path, lines: list[tuple[int, str]], where: str, report: Report) -> None:
+    """Size and leftovers: long pages and lines, Mintlify's docs.json, "What's new" on the landing page."""
+    words = sum(len(WORD.findall(INLINE_CODE.sub(" ", line))) for _, line in lines)
+    if words > MAX_WORDS:
+        report.warn(
+            where,
+            f"{words:,} words; split pages over ~{MAX_WORDS:,} words by the reader's question "
+            "(a guide, a concept, a reference page each)",
+        )
+    for number, line in lines:
+        if len(line) > MAX_LINE:
+            stripped = line.strip()
+            if stripped.startswith("|"):
+                kind, fix = "table row", "keep cells short and put the long text under the table"
+            elif re.match(r"^([-*+]|\d+\.)\s", stripped):
+                kind, fix = "list item", "split it into sub-items or a paragraph per point"
+            else:
+                kind, fix = "line", "split it into paragraphs or a list"
+            report.warn(f"{where}:{number}", f"a {len(line):,}-character {kind}; {fix}")
+            break
+    for number, line in lines:
+        if "docs.json" in line:
+            report.warn(f"{where}:{number}", "mentions docs.json; the navigation is in meta.json files now")
+            break
+    if page.resolve() == (docs / "index.mdx").resolve():
+        for number, line in lines:
+            if WHATS_NEW.match(line.strip()):
+                report.warn(
+                    f"{where}:{number}",
+                    "a \"What's new\" section on the landing page goes stale; the changelog owns that, so remove it",
+                )
+                break
+
+
 def check_page(page: Path, docs: Path, repo: Path, nav_files: set[Path], report: Report) -> dict[str, str]:
     """Check one page; returns its front matter."""
     where = display(page, repo)
@@ -709,6 +751,8 @@ def check_page(page: Path, docs: Path, repo: Path, nav_files: set[Path], report:
         check_changelog(lines, where, report)
     # an `archive` folder is dated history, kept as written: no style warning there
     archived = "archive" in page.resolve().relative_to(docs.resolve()).parts[:-1]
+    if not archived and not is_changelog:
+        check_shape(page, docs, lines, where, report)
     # a table cell of only "—" means "no value", not a dash in a sentence
     dashes = [number for number, line in lines if "—" in EMPTY_CELL.sub("|", INLINE_CODE.sub("", line))]
     if dashes and not archived:
@@ -802,7 +846,9 @@ def changed_files(repo: Path, base: str) -> list[str]:
     return sorted(set(changed))
 
 
-def check_freshness(docs: Path, repo: Path, base: str, pages: dict[Path, dict[str, str]], report: Report) -> None:
+def check_freshness(
+    docs: Path, repo: Path, base: str, pages: dict[Path, dict[str, str]], report: Report, pr: int | None = None
+) -> None:
     """The docs move with the code: a page whose `sources:` name a changed file must change as well."""
     try:
         changed = changed_files(repo, base)
@@ -846,9 +892,16 @@ def check_freshness(docs: Path, repo: Path, base: str, pages: dict[Path, dict[st
             f"no page lists {shown} in its `sources:`; document it on the page for that part, or in a new section "
             "if it is a new part",
         )
-    changelog = f"{in_docs}changelog.mdx"
-    if code and changelog not in touched and (docs / "changelog.mdx").exists():
-        report.warn("freshness", "code changed but changelog.mdx has no entry; add one if it changes behaviour")
+    changelog = docs / "changelog.mdx"
+    if code and changelog.exists():
+        if f"{in_docs}changelog.mdx" not in touched:
+            report.error(
+                "freshness",
+                "code changed but docs/changelog.mdx did not; add this pull request's bullet under today's "
+                "`## YYYY-MM-DD` (run the update-docs skill), or label it `skip-docs` if readers are not affected",
+            )
+        elif pr and not re.search(rf"#{pr}\b", changelog.read_text(encoding="utf-8", errors="replace")):
+            report.warn("freshness", f"the changelog does not mention #{pr} yet; end this pull request's bullet with (#{pr})")
 
 
 def find_repo_root(docs: Path) -> Path:
@@ -862,6 +915,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Check a repository's docs folder before Plan syncs it.")
     parser.add_argument("docs", nargs="?", default="docs", help="the docs folder (default: docs)")
     parser.add_argument("--base", help="also check the docs follow the changes since this branch or commit")
+    parser.add_argument("--pr", type=int, help="the pull request number its changelog bullet should end with")
     parser.add_argument("--skip-freshness", action="store_true", help="ignore --base (the `skip-docs` label)")
     args = parser.parse_args(argv[1:])
     docs = Path(args.docs)
@@ -892,7 +946,7 @@ def main(argv: list[str]) -> int:
     if args.base and args.skip_freshness:
         print("freshness: skipped (skip-docs)")
     elif args.base:
-        check_freshness(docs, repo, args.base, metas, report)
+        check_freshness(docs, repo, args.base, metas, report, args.pr)
 
     for line in report.warnings:
         print(f"warning: {line}")
