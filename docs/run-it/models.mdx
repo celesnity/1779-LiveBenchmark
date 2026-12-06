@@ -7,7 +7,7 @@ sources: [src/livebench/providers.py, src/livebench/cli.py, src/livebench/contra
 
 `livebench run` talks to a model through one of three backends: Ollama, any OpenAI-compatible Chat Completions endpoint, or the Anthropic Messages API.
 
-The same transport ([`providers.py`](../src/livebench/providers.py)) also carries the judge, so everything here applies to `--judge-backend` too.
+The same transport ([`providers.py`](../../src/livebench/providers.py)) also carries the judge, so everything here applies to `--judge-backend` too.
 
 ## Backends
 
@@ -48,4 +48,4 @@ A request is tried up to four times. Connection errors, HTTP 429 and HTTP 5xx ar
 
 ## Adding a backend
 
-Backends are a fixed list (`openai`, `anthropic`, `ollama`) in the `Backend` type in [`contracts.py`](../src/livebench/contracts.py) and the `ENDPOINTS` table in [`cli.py`](../src/livebench/cli.py). A new one needs an entry in both, a request shape in `ChatProvider.request` and a parser in `parse_response`, plus a test in [`tests/test_benchmark.py`](../tests/test_benchmark.py) like `test_provider_retries_and_normalizes_anthropic`.
+Backends are a fixed list (`openai`, `anthropic`, `ollama`) in the `Backend` type in [`contracts.py`](../../src/livebench/contracts.py) and the `ENDPOINTS` table in [`cli.py`](../../src/livebench/cli.py). A new one needs an entry in both, a request shape in `ChatProvider.request` and a parser in `parse_response`, plus a test in [`tests/test_benchmark.py`](../../tests/test_benchmark.py) like `test_provider_retries_and_normalizes_anthropic`.

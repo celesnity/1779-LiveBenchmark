@@ -9,10 +9,12 @@ This page takes you from a clone to a scored run of the IE/ME benchmark.
 
 The dry run needs no model credentials and takes a minute; a full run takes as long as your model needs for 448 questions.
 
-<Note>Needs [uv](https://docs.astral.sh/uv/getting-started/installation/). Inference needs either a running Ollama with the model pulled, or an API key for an OpenAI-compatible or Anthropic endpoint. The judge needs a model endpoint of its own.</Note>
+<Callout type="info">Needs [uv](https://docs.astral.sh/uv/getting-started/installation/). Inference needs either a running Ollama with the model pulled, or an API key for an OpenAI-compatible or Anthropic endpoint. The judge needs a model endpoint of its own.</Callout>
 
 <Steps>
-  <Step title="Install">
+  <Step>
+    ### Install
+
     The project pins its Python version (`.python-version`) and locks its dependencies.
     ```bash
     uv sync --locked --no-dev
@@ -20,20 +22,26 @@ The dry run needs no model credentials and takes a minute; a full run takes as l
     ```
     `list` prints each release and its splits: `1779-ie-me-reasoning-benchmark 1.0.0  full=448, dev=96, eval=352  evaluator=ready`.
   </Step>
-  <Step title="Fetch and verify the dataset">
+  <Step>
+    ### Fetch and verify the dataset
+
     ```bash
     uv run --locked --no-dev livebench fetch 1779-ie-me-reasoning-benchmark --version 1.0.0
     ```
     This downloads the pinned file from Hugging Face, checks its SHA-256 and prints its local path.
   </Step>
-  <Step title="Dry run">
+  <Step>
+    ### Dry run
+
     ```bash
     uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --split dev \
       --backend ollama --model qwen3:8b --out runs/quickstart --dry-run
     ```
     A dry run validates the dataset rows and the run settings without inference and prints `Verified 96 items · ollama · qwen3:8b`.
   </Step>
-  <Step title="Run the full set">
+  <Step>
+    ### Run the full set
+
     Start Ollama, pull the model and drop `--dry-run`. The full split is the default; pin the version for reproducibility.
     ```bash
     uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --version 1.0.0 \
@@ -42,7 +50,9 @@ The dry run needs no model credentials and takes a minute; a full run takes as l
     ```
     The runner writes `run.json` and `responses.jsonl` under `--out`. If it stops, rerun the same command with the same directory to resume. Give a changed model or setting a new directory.
   </Step>
-  <Step title="Score it">
+  <Step>
+    ### Score it
+
     The numeric report needs no judge:
     ```bash
     uv run --locked --no-dev livebench eval --run-dir runs/gemma4-full --numeric-only
@@ -57,7 +67,7 @@ The dry run needs no model credentials and takes a minute; a full run takes as l
   </Step>
 </Steps>
 
-<AccordionGroup>
+<Accordions>
   <Accordion title="Error: This output directory belongs to a different run">
     The directory's `run.json` records different settings or a different split. Use a new `--out` directory for every model or configuration.
   </Accordion>
@@ -70,11 +80,11 @@ The dry run needs no model credentials and takes a minute; a full run takes as l
   <Accordion title="Resume the run to finish all responses before evaluation">
     Some items failed (the run exits with status 1). Rerun the same `run` command; only missing items are sent again.
   </Accordion>
-</AccordionGroup>
+</Accordions>
 
 ## Next
 
-<Columns cols={2}>
-  <Card title="Connect a model" href="/models">backends, endpoints, keys and generation settings</Card>
-  <Card title="Scoring" href="/scoring">what the judge and the numeric parser compute</Card>
-</Columns>
+<Cards>
+  <Card title="Connect a model" href="/run-it/models">backends, endpoints, keys and generation settings</Card>
+  <Card title="Scoring" href="/benchmark/scoring">what the judge and the numeric parser compute</Card>
+</Cards>

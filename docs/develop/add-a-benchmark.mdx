@@ -10,19 +10,29 @@ A new benchmark is a manifest, a dataset adapter and a registry entry; the runne
 Follow this when adding a benchmark release or replacing the evaluator of an existing one.
 
 <Steps>
-  <Step title="Write the manifest">
+  <Step>
+    ### Write the manifest
+
     Add a versioned `benchmark.toml` next to the adapter, as in [`benchmarks/ie_me/benchmark.toml`](../../src/livebench/benchmarks/ie_me/benchmark.toml): the Hub dataset, its immutable revision, each split's file, SHA-256 and item count, the metric definitions and the ranking split. Every key is listed on [Configuration](/reference/config).
   </Step>
-  <Step title="Implement the dataset adapter">
+  <Step>
+    ### Implement the dataset adapter
+
     Implement the `DatasetAdapter` protocol from [`registry.py`](../../src/livebench/registry.py): `load(path)` yields typed items with an `id`, and `prompt(item)` builds the model input. [`benchmarks/ie_me/dataset.py`](../../src/livebench/benchmarks/ie_me/dataset.py) is the reference.
   </Step>
-  <Step title="Register the release">
+  <Step>
+    ### Register the release
+
     Add the release and its default version in `builtin_registry()`. Set `ranked_submissions=False` until an official ranking configuration exists.
   </Step>
-  <Step title="Add content and results">
+  <Step>
+    ### Add content and results
+
     Add the release article at `web/src/content/<benchmark>/<version>.md` and validated public results under `results/<benchmark>/<version>/<ranking-split>/`. Baseline files need their SHA-256 in `baseline_sha256`.
   </Step>
-  <Step title="Check it">
+  <Step>
+    ### Check it
+
     Run what CI runs:
     ```bash
     uv sync --locked
