@@ -1,0 +1,13 @@
+{
+  "title": "1779 Live Benchmark",
+  "description": "Public benchmarks, leaderboards and the livebench CLI from 1779 Lab",
+  "pages": [
+    "index",
+    "benchmark",
+    "run-it",
+    "reference",
+    "develop",
+    "research",
+    "changelog"
+  ]
+}

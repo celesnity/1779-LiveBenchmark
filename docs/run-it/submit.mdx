@@ -7,7 +7,7 @@ sources: [CONTRIBUTING.md, src/livebench/publication.py, src/livebench/registry.
 
 Ranked IE/ME submissions are pending the official grading procedure.
 
-The tooling for them exists and is tested, but the built-in release has `ranked_submissions=False`, so `livebench submission prepare` stops with "Ranked submissions open when an official ranking configuration is available". This page describes the path as [`CONTRIBUTING.md`](../CONTRIBUTING.md) and the code define it, so the process is ready when the procedure is announced.
+The tooling for them exists and is tested, but the built-in release has `ranked_submissions=False`, so `livebench submission prepare` stops with "Ranked submissions open when an official ranking configuration is available". This page describes the path as [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the code define it, so the process is ready when the procedure is announced.
 
 ```mermaid
 sequenceDiagram
@@ -35,13 +35,19 @@ sequenceDiagram
 ## Steps
 
 <Steps>
-  <Step title="Run and grade">
-    Complete the full run ([Quickstart](/quickstart)) and grade it with the official procedure once announced. Check that all 448 responses and grades are present.
+  <Step>
+    ### Run and grade
+
+    Complete the full run ([Quickstart](/run-it/quickstart)) and grade it with the official procedure once announced. Check that all 448 responses and grades are present.
   </Step>
-  <Step title="Publish the evidence">
+  <Step>
+    ### Publish the evidence
+
     Put `responses.jsonl` and `evaluation.json` in a public Hugging Face repository or on raw GitHub, linked at a full 40-character commit SHA. Review both files for private content first: the runner saves the worked answer and token usage.
   </Step>
-  <Step title="Prepare the summary">
+  <Step>
+    ### Prepare the summary
+
     ```bash
     uv run --locked livebench submission prepare \
       --run-dir runs/MY-RUN \
@@ -53,7 +59,9 @@ sequenceDiagram
     ```
     `prepare` checks the run against the release, recomputes the checksums of both files and writes `run-<id>.json`. The ID is the first 24 hex characters of a SHA-256 over the protocol and the run settings, so distinct configurations get distinct rows and a corrected run with the same configuration and protocol replaces its own summary.
   </Step>
-  <Step title="Open the pull request">
+  <Step>
+    ### Open the pull request
+
     Open a PR to `main` with the summary JSON and the evidence links, and fill in the "Ranked result submissions" section of the PR template. Keep the large files in their artifact repository.
   </Step>
 </Steps>
@@ -62,8 +70,8 @@ sequenceDiagram
 
 | Check | Where |
 | --- | --- |
-| Evidence URLs are HTTPS on `huggingface.co` or `raw.githubusercontent.com`, pinned to a 40-character commit, with no credentials, query or fragment | `check_evidence` in [`publication.py`](../src/livebench/publication.py) |
-| Selection matches the ranking split; `whole` equals `fully-correct` ÷ 448 × 100 within 0.051 | `check_result`, [`metrics.py`](../src/livebench/metrics.py) |
+| Evidence URLs are HTTPS on `huggingface.co` or `raw.githubusercontent.com`, pinned to a 40-character commit, with no credentials, query or fragment | `check_evidence` in [`publication.py`](../../src/livebench/publication.py) |
+| Selection matches the ranking split; `whole` equals `fully-correct` ÷ 448 × 100 within 0.051 | `check_result`, [`metrics.py`](../../src/livebench/metrics.py) |
 | `model` matches the model ID in the run settings; result ID matches the settings hash; run timestamp has a time zone | `check_result` |
 | The file sits at `results/<benchmark>/<version>/<split>/submissions/<id>.json` | `read_results` |
 | Downloaded evidence matches the summary checksums, metrics and topics, and covers exactly the 448 questions | `submission verify-evidence` |

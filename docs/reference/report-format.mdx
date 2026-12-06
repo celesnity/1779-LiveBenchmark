@@ -48,7 +48,7 @@ One `Response` per line: `id`, `answer`, `finish_reason`, `usage` (`prompt_token
 | `protocol`, `evaluator_version` | E.g. `ieme-report-worked-v1`, `1.0.0` |
 | `responses_sha256` | SHA-256 of `responses.jsonl` at evaluation time |
 | `grades` | One per question: `id`, `metrics` and `details` |
-| `metrics` | Aggregate metrics, see [Scoring](/scoring) |
+| `metrics` | Aggregate metrics, see [Scoring](/benchmark/scoring) |
 | `topics` | Per-topic `id`, `label`, `items` and `whole` / `parts` numeric accuracy |
 | `source_grades_sha256` | Grade import only: SHA-256 of the grade file |
 | `judge` | Judge only: `settings`, `prompt_sha256`, `reference_steps_sha256` |

@@ -1,0 +1,11 @@
+{
+  "title": "Benchmark",
+  "root": true,
+  "pages": [
+    "---Benchmark---",
+    "overview",
+    "dataset",
+    "scoring",
+    "leaderboard"
+  ]
+}

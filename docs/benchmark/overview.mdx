@@ -11,7 +11,7 @@ Each question asks for several values, so a model earns whole-question credit on
 
 ## What is measured
 
-The release manifest ([`benchmark.toml`](../src/livebench/benchmarks/ie_me/benchmark.toml)) declares the metrics every result reports:
+The release manifest ([`benchmark.toml`](../../src/livebench/benchmarks/ie_me/benchmark.toml)) declares the metrics every result reports:
 
 | Metric key | Label | Unit | Better |
 | --- | --- | --- | --- |
@@ -23,11 +23,11 @@ The release manifest ([`benchmark.toml`](../src/livebench/benchmarks/ie_me/bench
 | `median-seconds` | Median response time | seconds | lower |
 | `p95-seconds` | P95 response time | seconds | lower |
 
-The leaderboard ranks by `fully-correct` divided by the number of questions, shown as a percentage. Per-topic results add `whole` and `parts` accuracy from numeric final answers. [Scoring](/scoring) explains how each number is produced.
+The leaderboard ranks by `fully-correct` divided by the number of questions, shown as a percentage. Per-topic results add `whole` and `parts` accuracy from numeric final answers. [Scoring](/benchmark/scoring) explains how each number is produced.
 
 ## How a model is prompted
 
-The model receives the question with one fixed instruction (prompt version `1.0.0`, in [`dataset.py`](../src/livebench/benchmarks/ie_me/dataset.py)): solve the problem, show the reasoning step by step, name each formula or method, substitute the values, compute, and end with a line starting `Final answer:` that gives every requested part. Reference answers, the worked solution and the trap fields are never sent to the model.
+The model receives the question with one fixed instruction (prompt version `1.0.0`, in [`dataset.py`](../../src/livebench/benchmarks/ie_me/dataset.py)): solve the problem, show the reasoning step by step, name each formula or method, substitute the values, compute, and end with a line starting `Final answer:` that gives every requested part. Reference answers, the worked solution and the trap fields are never sent to the model.
 
 ## Worked example
 
@@ -39,7 +39,7 @@ The benchmark selects scenarios that a reference solver repeatedly misses with t
 
 ## Limits
 
-- The topic mix is intentionally uneven: one topic (manual assembly and line balancing) has 100 of the 448 questions. See [Dataset](/dataset).
+- The topic mix is intentionally uneven: one topic (manual assembly and line balancing) has 100 of the 448 questions. See [Dataset](/benchmark/dataset).
 - Prior training exposure of the models is uncertain.
 - Response time depends on the endpoint, infrastructure and generation settings; compare it only between runs on comparable setups.
 - The four baselines were graded under the historical `ieme-published` protocol. Scores from the CLI judge use a different protocol and are not directly comparable. Ranked submissions are pending a standard judge configuration.

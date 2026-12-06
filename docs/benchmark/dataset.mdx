@@ -17,9 +17,9 @@ The CLI downloads it at one pinned revision and refuses any file whose SHA-256 d
 | Revision | `bff5774f43c8cfd6bfc3a6e6cb1c845e986162e2` |
 | Release | `1.0.0`, prompt version `1.0.0` |
 | Licence | CC BY 4.0; attribute to 1779 Lab and the *1779 IE/ME Reasoning Benchmark* |
-| Manifest | [`benchmark.toml`](../src/livebench/benchmarks/ie_me/benchmark.toml) |
+| Manifest | [`benchmark.toml`](../../src/livebench/benchmarks/ie_me/benchmark.toml) |
 
-[`datasets.py`](../src/livebench/datasets.py) downloads anonymously (`token=False`) with `hf_hub_download`, then checks the checksum and that the item count and item IDs match the manifest. `--offline` reads only the local Hugging Face cache; `--dataset-file PATH` uses a local copy of the original file, which must still match the checksum.
+[`datasets.py`](../../src/livebench/datasets.py) downloads anonymously (`token=False`) with `hf_hub_download`, then checks the checksum and that the item count and item IDs match the manifest. `--offline` reads only the local Hugging Face cache; `--dataset-file PATH` uses a local copy of the original file, which must still match the checksum.
 
 ## Splits
 
@@ -29,11 +29,11 @@ The CLI downloads it at one pinned revision and refuses any file whose SHA-256 d
 | `dev` | `dev.jsonl` | 96 | 336 | `5c95fc59…7cce` |
 | `eval` | `eval.jsonl` | 352 | 1,266 | `26b46008…65d4f` |
 
-Question counts and checksums are from the manifest; answer-part counts are from the [release page](../web/src/content/1779-ie-me-reasoning-benchmark/1.0.0.md). `full` is the union of `dev` and `eval` and is the only split that can be ranked. `dev` and `eval` are for local work.
+Question counts and checksums are from the manifest; answer-part counts are from the [release page](../../web/src/content/1779-ie-me-reasoning-benchmark/1.0.0.md). `full` is the union of `dev` and `eval` and is the only split that can be ranked. `dev` and `eval` are for local work.
 
 ## Row schema
 
-Each JSONL row is validated by the `Item` model in [`dataset.py`](../src/livebench/benchmarks/ie_me/dataset.py). Construction metadata stays on the Hub and is outside this contract.
+Each JSONL row is validated by the `Item` model in [`dataset.py`](../../src/livebench/benchmarks/ie_me/dataset.py). Construction metadata stays on the Hub and is outside this contract.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Each JSONL row is validated by the `Item` model in [`dataset.py`](../src/liveben
 
 ## Topics
 
-The 448 questions cover 22 topics. Counts and labels are from the committed baseline summaries, e.g. [`claude-sonnet-5-5.json`](../results/1779-ie-me-reasoning-benchmark/1.0.0/full/baselines/claude-sonnet-5-5.json).
+The 448 questions cover 22 topics. Counts and labels are from the committed baseline summaries, e.g. [`claude-sonnet-5-5.json`](../../results/1779-ie-me-reasoning-benchmark/1.0.0/full/baselines/claude-sonnet-5-5.json).
 
 | Topic | Label | Questions |
 | ---: | --- | ---: |

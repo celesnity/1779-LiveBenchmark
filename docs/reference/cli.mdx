@@ -54,7 +54,7 @@ Takes every `fetch` flag, plus:
 
 | Flag | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `--backend` | `openai`, `anthropic`, `ollama` | `ollama` | Model transport, see [Connect a model](/models) |
+| `--backend` | `openai`, `anthropic`, `ollama` | `ollama` | Model transport, see [Connect a model](/run-it/models) |
 | `--model` | string | required | Exact model ID sent to the endpoint |
 | `--model-revision` | string | none | Revision label recorded in `run.json` |
 | `--endpoint` | URL | `BASE_URL` or the backend default | Base URL of the API |
@@ -92,7 +92,7 @@ Prints the path of the file it wrote. With none of the three modes it uses the g
 | `--judge-timeout` | float, seconds | `180` | Per-request HTTP timeout |
 | `--judge-max-output-tokens` | int | `8192` | Judge output limit; below `65536` for Ollama, whose judge context is fixed at `65536` |
 
-The judge key is `JUDGE_API_KEY`, else the backend's key variable. See [Scoring](/scoring).
+The judge key is `JUDGE_API_KEY`, else the backend's key variable. See [Scoring](/benchmark/scoring).
 
 ## `livebench submission`
 
@@ -111,7 +111,7 @@ livebench submission verify-evidence SUMMARY --responses FILE --grades FILE [--d
 | `--out` | required | Directory for the summary, normally `results/<benchmark>/<version>/full/submissions` |
 | `--results` | `results` | Folder that `validate` reads |
 
-`validate` prints `Validated N results`; `verify-evidence` prints `Verified result evidence and item coverage`. `prepare` is closed for the current release, see [Submit a result](/submit).
+`validate` prints `Validated N results`; `verify-evidence` prints `Verified result evidence and item coverage`. `prepare` is closed for the current release, see [Submit a result](/run-it/submit).
 
 ## `livebench export-catalog`
 

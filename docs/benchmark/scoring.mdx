@@ -14,8 +14,8 @@ Every score records the **grading protocol** that produced it, and only scores u
 | Protocol | Produced by | Evaluator | Status |
 | --- | --- | --- | --- |
 | `ieme-published` | The published baselines (historical) | none in this repository | Fixed; baselines are checksum-pinned |
-| `ieme-report-worked-v1` | `eval --judge-model` ([`report_judge.py`](../src/livebench/benchmarks/ie_me/report_judge.py)) | `ReportJudge` 1.0.0 | Available; not yet the official ranking configuration |
-| `ieme-source-grade-counts-v1` | `eval --grades-file` ([`judge.py`](../src/livebench/benchmarks/ie_me/judge.py)) | `IEMEEvaluator` 1.0.0 | Available for importing existing grades |
+| `ieme-report-worked-v1` | `eval --judge-model` ([`report_judge.py`](../../src/livebench/benchmarks/ie_me/report_judge.py)) | `ReportJudge` 1.0.0 | Available; not yet the official ranking configuration |
+| `ieme-source-grade-counts-v1` | `eval --grades-file` ([`judge.py`](../../src/livebench/benchmarks/ie_me/judge.py)) | `IEMEEvaluator` 1.0.0 | Available for importing existing grades |
 
 `--numeric-only` writes a separate `numeric-report.json` and no `evaluation.json`, so it has no protocol. Ranked submissions are pending: the built-in release sets `ranked_submissions=False`, and `submission prepare` refuses until an official ranking configuration exists.
 
@@ -33,9 +33,9 @@ flowchart LR
   trap -->|trap_followed| scores
 ```
 
-1. **Reference plan.** Before grading, the judge turns each worked reference into three to eight distinct key steps with [`reference_steps_prompt.md`](../src/livebench/benchmarks/ie_me/reference_steps_prompt.md). The plan is fingerprinted by the dataset selection, the judge settings and the prompt. Pass `--judge-reference-steps PATH` to choose its file; otherwise runs under the same parent directory share `judge-reference-steps/<fingerprint>.json` for the same release, split and judge configuration. Reuse one plan across every model you compare.
-2. **Grading.** [`judge_prompt.md`](../src/livebench/benchmarks/ie_me/judge_prompt.md) receives the question, answer keys, worked reference, relative tolerance, the fixed steps and the candidate response. The trap fields are withheld. It judges each part independently, rates `method_match` 0, 1 or 2, marks each step present or absent, lists errors and can set `needs_review`.
-3. **Trap diagnostic.** [`trap_prompt.md`](../src/livebench/benchmarks/ie_me/trap_prompt.md) runs as a separate call with the question, the response and the trap fields only. A trap counts when the response adopts the wrong method or commits to a result that clearly identifies it; a wrong route mentioned and then corrected does not count.
+1. **Reference plan.** Before grading, the judge turns each worked reference into three to eight distinct key steps with [`reference_steps_prompt.md`](../../src/livebench/benchmarks/ie_me/reference_steps_prompt.md). The plan is fingerprinted by the dataset selection, the judge settings and the prompt. Pass `--judge-reference-steps PATH` to choose its file; otherwise runs under the same parent directory share `judge-reference-steps/<fingerprint>.json` for the same release, split and judge configuration. Reuse one plan across every model you compare.
+2. **Grading.** [`judge_prompt.md`](../../src/livebench/benchmarks/ie_me/judge_prompt.md) receives the question, answer keys, worked reference, relative tolerance, the fixed steps and the candidate response. The trap fields are withheld. It judges each part independently, rates `method_match` 0, 1 or 2, marks each step present or absent, lists errors and can set `needs_review`.
+3. **Trap diagnostic.** [`trap_prompt.md`](../../src/livebench/benchmarks/ie_me/trap_prompt.md) runs as a separate call with the question, the response and the trap fields only. A trap counts when the response adopts the wrong method or commits to a result that clearly identifies it; a wrong route mentioned and then corrected does not count.
 
 A blank response gets every part wrong without a judge call. A reply that is not valid JSON for the expected shape is asked again once, then the item fails with "Rerun to resume". Completed judgments are saved in `judge-progress/` inside the run directory, so a rerun with the same configuration continues where it stopped.
 
@@ -48,7 +48,7 @@ A blank response gets every part wrong without a judge call. A reply that is not
 | `judged-parts` | Parts judged correct ÷ all parts × 100 |
 | `numeric-parts` | From the numeric parser below, over numeric parts only |
 | `trap-follows` | Questions where the trap check returned `trap_followed: true` |
-| `median-seconds`, `p95-seconds` | Linear-interpolated percentiles of response time, added by [`evaluation.py`](../src/livebench/evaluation.py) |
+| `median-seconds`, `p95-seconds` | Linear-interpolated percentiles of response time, added by [`evaluation.py`](../../src/livebench/evaluation.py) |
 
 ### Worked score
 
@@ -70,7 +70,7 @@ The judge request sets no temperature or seed, so a fresh judgment can differ be
 
 ## The numeric parser
 
-[`numeric.py`](../src/livebench/benchmarks/ie_me/numeric.py) reproduces the final-answer parser of the source benchmark's `script/chapter_accuracy.py`:
+[`numeric.py`](../../src/livebench/benchmarks/ie_me/numeric.py) reproduces the final-answer parser of the source benchmark's `script/chapter_accuracy.py`:
 
 - It reads the text after the **last** `Final answer:` line. Bold markers, heading marks and list bullets before the marker are ignored.
 - It splits parts on labels `(a)` to `(g)`, or `a.` / `a)` at a line start or after `;`. Without labels the whole block is part `a`.
