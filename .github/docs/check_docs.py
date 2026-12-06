@@ -64,16 +64,27 @@ MINTLIFY = {
 }  # fmt: skip
 # the Lucide icons Plan draws for icon="…" (packages/editor/scripts/docs-icons.mjs: keep the two lists in step)
 ICONS = {
-    "activity", "arrow-right", "arrow-up-right", "binary", "blocks", "book", "book-open", "bot", "box", "boxes",
-    "brain", "calendar", "chart-line", "circle-alert", "circle-check", "circle-help", "clock", "cloud", "code",
-    "compass", "cpu", "database", "file", "file-code", "file-text", "flag", "flask-conical", "folder", "gauge",
-    "git-branch", "github", "globe", "info", "key", "layers", "lightbulb", "link", "list", "lock", "map", "network",
-    "package", "play", "puzzle", "rocket", "scale", "search", "server", "settings", "shield", "sparkles", "target",
-    "terminal", "triangle-alert", "trophy", "users", "workflow", "wrench", "zap",
-    # Font Awesome names drawn with the Lucide icon of the same meaning
-    "gear", "bolt", "cube", "cubes", "flask", "circle-question", "circle-info", "triangle-exclamation",
-    "circle-exclamation", "list-check", "magnifying-glass", "chart-simple", "microchip",
+    "activity", "alert-triangle", "archive", "arrow-right", "arrow-up-right", "atom", "bar-chart-3", "binary",
+    "blocks", "bolt", "book", "book-open", "bot", "box", "boxes", "brain", "bug", "calendar", "chart-bar",
+    "chart-line", "check", "circle-alert", "circle-check", "circle-help", "clock", "cloud", "code", "cog",
+    "compass", "cpu", "database", "dices", "download", "file", "file-code", "file-json", "file-text", "files",
+    "flag", "flask-conical", "folder", "folder-code", "folder-tree", "gauge", "git-branch", "git-merge",
+    "git-pull-request", "github", "globe", "graduation-cap", "hammer", "hard-drive", "history", "info", "key",
+    "layers", "layout-dashboard", "library", "lightbulb", "line-chart", "link", "list", "list-check",
+    "list-checks", "lock", "map", "microscope", "network", "package", "play", "plug", "plus", "puzzle",
+    "rocket", "route", "ruler", "scale", "scroll-text", "search", "send", "server", "settings", "shield",
+    "shield-check", "sigma", "sparkles", "split", "square-terminal", "star", "table", "target", "terminal",
+    "test-tube", "test-tubes", "timer", "triangle-alert", "trophy", "upload", "users", "wand", "waves", "wind",
+    "workflow", "wrench", "zap",
 }  # fmt: skip
+
+
+def icon_key(name: str) -> str:
+    """Plan's reader matches icon names as these do: `flask-conical`, `FlaskConical` and `flask_conical` are one icon."""
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+ICON_KEYS = {icon_key(name) for name in ICONS}
 FRONT_MATTER_KEYS = {"title", "description", "icon", "sources", "full"}
 META_KEYS = {
     "title": str, "description": str, "icon": str, "pages": list, "root": bool, "defaultOpen": bool,
@@ -89,6 +100,7 @@ LINK = re.compile(r"(!?)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 ESM = re.compile(r"""^(?:import\s+(?:["']|[\w*{][^;]*\sfrom\s)|export\s+(?:const|let|var|function|default|\{))""")
 EXPRESSION = re.compile(r"\{[^}]*\}")
 INLINE_CODE = re.compile(r"(`+).+?\1")
+EMPTY_CELL = re.compile(r"\|\s*—\s*(?=\|)")
 MATH_BLOCK = re.compile(r"\$\$.*?\$\$", re.S)
 MATH_INLINE = re.compile(r"(?<![\\$])\$(?!\s)[^$\n]+?(?<![\\\s])\$")
 DIRECTIVE = re.compile(r"^\s*(:{3,})\s*([A-Za-z][\w-]*)?")
@@ -165,6 +177,7 @@ class Navigation:
         self.folders: dict[Path, str] = {}
         self.metas: dict[Path, dict] = {}
         self.tabs: list[Path] = []
+        self.hidden: set[Path] = set()  # pages and folders a meta.json leaves out on purpose (`!name`)
 
     def where(self, folder: Path) -> str:
         return display(folder / "meta.json", self.repo)
@@ -193,7 +206,7 @@ class Navigation:
             self.report.error(where, "every `pages` entry must be a string")
             data["pages"] = [item for item in pages if isinstance(item, str)]
         icon = data.get("icon")
-        if isinstance(icon, str) and icon not in ICONS:
+        if isinstance(icon, str) and icon_key(icon) not in ICON_KEYS:
             self.report.warn(where, f'icon "{icon}" is not one Plan draws (shown as a point); see authoring.md')
         return data
 
@@ -259,7 +272,7 @@ class Navigation:
         for item in items:
             if item == "---" or SEPARATOR.match(item):
                 match = SEPARATOR.match(item)
-                if match and match.group(1) and match.group(1) not in ICONS:
+                if match and match.group(1) and icon_key(match.group(1)) not in ICON_KEYS:
                     self.report.warn(own, f"separator icon {match.group(1)!r} is not one Plan draws")
                 continue
             if item in ("...", "z...a"):
@@ -268,7 +281,7 @@ class Navigation:
             link = META_LINK.match(item)
             if link:
                 icon, _, url = link.groups()
-                if icon and icon not in ICONS:
+                if icon and icon_key(icon) not in ICON_KEYS:
                     self.report.warn(own, f"link icon {icon!r} is not one Plan draws")
                 if url.startswith("/") and find_page(self.docs, urlsplit(url).path) is None:
                     self.report.error(own, f"link {item!r} names no docs page")
@@ -279,6 +292,7 @@ class Navigation:
                     self.report.warn(own, f"{item!r} excludes nothing: no page or folder {item[1:]!r}")
                 else:
                     excluded.add(target)
+                    self.hidden.add(target)
                 continue
             if item.startswith("...") and len(item) > 3:
                 target = self.resolve(folder, item[3:])
@@ -591,7 +605,7 @@ def check_attributes(name: str, attributes: dict, stack: list, at: str, report: 
         if raw and raw.startswith("{") and (name, key) not in EXPRESSION_ATTRIBUTES:
             if not re.fullmatch(r"\{\s*(-?\d+(\.\d+)?|true|false)\s*\}", raw):
                 report.warn(at, f"<{name} {key}={{…}}>: Plan reads only text, numbers and true/false here")
-        if key == "icon" and string_value(raw) and string_value(raw) not in ICONS:
+        if key == "icon" and string_value(raw) and icon_key(string_value(raw)) not in ICON_KEYS:
             report.warn(at, f'icon="{string_value(raw)}" is not one Plan draws (shown as a point); see authoring.md')
     if name == "Callout" and "type" in attributes and string_value(attributes["type"]) not in CALLOUT_TYPES:
         report.error(at, f"<Callout type={attributes['type']}>: type is one of {', '.join(sorted(CALLOUT_TYPES))}")
@@ -683,7 +697,7 @@ def check_page(page: Path, docs: Path, repo: Path, nav_files: set[Path], report:
         report.warn(
             where, f"front matter {', '.join(extra)} is not read by Plan (title, description, icon, sources, full)"
         )
-    if meta.get("icon") and meta["icon"] not in ICONS:
+    if meta.get("icon") and icon_key(meta["icon"]) not in ICON_KEYS:
         report.warn(where, f'icon "{meta["icon"]}" is not one Plan draws (shown as a point); see authoring.md')
     if "full" in meta and meta["full"] not in ("true", "false"):
         report.warn(where, "`full` is true or false")
@@ -693,8 +707,11 @@ def check_page(page: Path, docs: Path, repo: Path, nav_files: set[Path], report:
     check_directives(lines, where, report)
     if is_changelog:
         check_changelog(lines, where, report)
-    dashes = [number for number, line in lines if "—" in INLINE_CODE.sub("", line)]
-    if dashes:
+    # an `archive` folder is dated history, kept as written: no style warning there
+    archived = "archive" in page.resolve().relative_to(docs.resolve()).parts[:-1]
+    # a table cell of only "—" means "no value", not a dash in a sentence
+    dashes = [number for number, line in lines if "—" in EMPTY_CELL.sub("|", INLINE_CODE.sub("", line))]
+    if dashes and not archived:
         report.warn(
             f"{where}:{dashes[0]}",
             f"{len(dashes)} line(s) with an em dash; use a comma, a colon, parentheses or two sentences",
@@ -869,8 +886,9 @@ def main(argv: list[str]) -> int:
         elif description:
             seen[description] = page
     for page in sorted(p.resolve() for p in docs.rglob("*") if p.suffix in PAGE_SUFFIXES):
-        if page not in nav_files and not any(part.startswith(".") for part in page.relative_to(docs.resolve()).parts):
-            report.warn(display(page, repo), "in no meta.json `pages`, so not shown in Plan")
+        hidden = page in nav.hidden or any(parent in nav.hidden for parent in page.parents)
+        if page not in nav_files and not hidden and not any(part.startswith(".") for part in page.relative_to(docs.resolve()).parts):
+            report.warn(display(page, repo), "in no meta.json `pages`, so not shown in Plan (`!name` hides it on purpose)")
     if args.base and args.skip_freshness:
         print("freshness: skipped (skip-docs)")
     elif args.base:
