@@ -1,8 +1,8 @@
 ---
 title: Dataset
-description: Dataset card for IE/ME v1.0.0 - source, splits, checksums, row schema, topics and licence.
+description: Source, pinned revision, splits, checksums, row schema, the 22 topics, licence and known issues of the IE/ME v1.0.0 data.
 icon: database
-sources: [src/livebench/benchmarks/ie_me/benchmark.toml, src/livebench/benchmarks/ie_me/dataset.py, src/livebench/datasets.py, web/src/content/1779-ie-me-reasoning-benchmark/1.0.0.md, results/]
+sources: [src/livebench/benchmarks/ie_me/benchmark.toml, src/livebench/benchmarks/ie_me/dataset.py, src/livebench/datasets.py, web/src/content/1779-ie-me-reasoning-benchmark/1.0.0.md, results/1779-ie-me-reasoning-benchmark/]
 ---
 
 The dataset is published on Hugging Face as [`1779-lab/1779-IE-ME-Reasoning-Benchmark`](https://huggingface.co/datasets/1779-lab/1779-IE-ME-Reasoning-Benchmark), not in this repository.
@@ -17,9 +17,9 @@ The CLI downloads it at one pinned revision and refuses any file whose SHA-256 d
 | Revision | `bff5774f43c8cfd6bfc3a6e6cb1c845e986162e2` |
 | Release | `1.0.0`, prompt version `1.0.0` |
 | Licence | CC BY 4.0; attribute to 1779 Lab and the *1779 IE/ME Reasoning Benchmark* |
-| Manifest | [`benchmark.toml`](../../src/livebench/benchmarks/ie_me/benchmark.toml) |
+| Manifest | [`benchmark.toml`](../../../src/livebench/benchmarks/ie_me/benchmark.toml) |
 
-[`datasets.py`](../../src/livebench/datasets.py) downloads anonymously (`token=False`) with `hf_hub_download`, then checks the checksum and that the item count and item IDs match the manifest. `--offline` reads only the local Hugging Face cache; `--dataset-file PATH` uses a local copy of the original file, which must still match the checksum.
+[`datasets.py`](../../../src/livebench/datasets.py) downloads anonymously (`token=False`) with `hf_hub_download`, then checks the checksum, that the item count matches the manifest and that no item ID repeats. `--offline` reads only the local Hugging Face cache; `--dataset-file PATH` uses a local copy of the original file, which must still match the checksum.
 
 ## Splits
 
@@ -29,11 +29,11 @@ The CLI downloads it at one pinned revision and refuses any file whose SHA-256 d
 | `dev` | `dev.jsonl` | 96 | 336 | `5c95fc59…7cce` |
 | `eval` | `eval.jsonl` | 352 | 1,266 | `26b46008…65d4f` |
 
-Question counts and checksums are from the manifest; answer-part counts are from the [release page](../../web/src/content/1779-ie-me-reasoning-benchmark/1.0.0.md). `full` is the union of `dev` and `eval` and is the only split that can be ranked. `dev` and `eval` are for local work.
+Question counts and checksums are from the manifest; answer-part counts are from the [release page](../../../web/src/content/1779-ie-me-reasoning-benchmark/1.0.0.md). `full` is the union of `dev` and `eval` and is the only split that can be ranked. `dev` and `eval` are for local work.
 
 ## Row schema
 
-Each JSONL row is validated by the `Item` model in [`dataset.py`](../../src/livebench/benchmarks/ie_me/dataset.py). Construction metadata stays on the Hub and is outside this contract.
+Each JSONL row is validated by the `Item` model in [`dataset.py`](../../../src/livebench/benchmarks/ie_me/dataset.py). Construction metadata stays on the Hub and is outside this contract.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -44,13 +44,13 @@ Each JSONL row is validated by the `Item` model in [`dataset.py`](../../src/live
 | `parts` | list of `part`, `value`, `unit` | Requested answer parts and their keys; `value` is a number or a string |
 | `reference_solution` | string | Worked reference solution (judge input only) |
 | `reference_final` | list of parts | Reference final answers (judge input only) |
-| `rel_tolerance` | float, 0 to 1 exclusive | Relative tolerance for numeric parts |
+| `rel_tolerance` | float, 0 to 1 exclusive | Relative tolerance for numeric parts (about 1 %, per the release page) |
 | `trap` | string | The planned wrong method (trap diagnostic only) |
 | `trap_final` | list of parts | Final answers the wrong method would give |
 
 ## Topics
 
-The 448 questions cover 22 topics. Counts and labels are from the committed baseline summaries, e.g. [`claude-sonnet-5-5.json`](../../results/1779-ie-me-reasoning-benchmark/1.0.0/full/baselines/claude-sonnet-5-5.json).
+The 448 questions cover 22 topics. Counts and labels are from the committed baseline summaries, e.g. [`claude-sonnet-5-5.json`](../../../results/1779-ie-me-reasoning-benchmark/1.0.0/full/baselines/claude-sonnet-5-5.json).
 
 | Topic | Label | Questions |
 | ---: | --- | ---: |
@@ -77,7 +77,7 @@ The 448 questions cover 22 topics. Counts and labels are from the committed base
 | 25 | Production scheduling and control | 15 |
 | 26 | Lean operations and just-in-time production | 21 |
 
-## Known issues
+## Known issues [#known-issues]
 
 - The topic mix is intentionally uneven. Topic 15 holds 100 questions; topics 5 and 9 hold four and two, so their per-topic accuracy is noisy.
 - Prior training exposure of the evaluated models is uncertain.

@@ -1,0 +1,57 @@
+---
+title: Roadmap for the grading procedure
+description: What has to happen before ranked IE/ME submissions open, what the code already has for it, and what the repository leaves undecided.
+icon: map
+sources: [src/livebench/registry.py, src/livebench/publication.py, src/livebench/benchmarks/ie_me/report_judge.py, src/livebench/cli.py, web/src/pages/benchmarks/, CONTRIBUTING.md, README.md, .github/pull_request_template.md]
+---
+
+Ranked IE/ME submissions open when an official grading procedure is announced; the code for submissions is built and tested, and one switch keeps it closed.
+
+This page is drawn from the [decisions](./decisions.mdx), the README and `CONTRIBUTING.md`, the code and the git history. No issue tracker or committed plan names dates, so no item here has one. Built items leave this page.
+
+## Where it stands [#status]
+
+| Piece | State | Where |
+| --- | --- | --- |
+| Run on the full split, resume, pinned data | built | [`runner.py`](../../src/livebench/runner.py), [`datasets.py`](../../src/livebench/datasets.py) |
+| LLM judge with worked score and trap check (`ieme-report-worked-v1`) | built; not the official configuration | [`report_judge.py`](../../src/livebench/benchmarks/ie_me/report_judge.py) |
+| Grade import (`ieme-source-grade-counts-v1`) and numeric report | built | [`judge.py`](../../src/livebench/benchmarks/ie_me/judge.py) |
+| `submission prepare`, `validate`, `verify-evidence` | built and tested with a dummy benchmark | [`publication.py`](../../src/livebench/publication.py) |
+| Site protocol selector and "Submit a model result" note | built; shown once submissions open | [`Leaderboard.astro`](../../web/src/components/Leaderboard.astro) |
+| Official grading procedure | **not announced** | `ranked_submissions=False` in `builtin_registry()` ([`registry.py`](../../src/livebench/registry.py)) |
+
+## How it got here [#history]
+
+| Date | Step | Record |
+| --- | --- | --- |
+| 2026-12-02 | First release: the release had no evaluator, `livebench list` showed `evaluator=pending`, and the site said "Official evaluator pending" | #1 |
+| 2026-12-03 | The LLM judge, grade import and numeric report arrive under their own protocols; the release gets an evaluator but `ranked_submissions=False`, and the site switches to "Score your own run" | commit `37423ff`, [decision](./decisions.mdx#own-protocol) |
+
+## Next: choose the official configuration [#official-configuration]
+
+README and `CONTRIBUTING.md` say ranked submissions wait for "a standard judge configuration" and "the official grading procedure once announced". In the code, opening them takes these changes, in this order:
+
+1. Choose the evaluator and its (protocol, version) pair, and inject it into the release in `builtin_registry()`. A method whose scores are not comparable with an existing protocol gets a new protocol ID ([Add a benchmark or evaluator](../develop/add-a-benchmark.mdx#official-evaluators)).
+2. Set `ranked_submissions=True` for the release. `Release.submission_open` then becomes true, `submission prepare` stops refusing, and `check_result` accepts submissions graded with an approved (protocol, version) pair.
+3. Run `export-catalog`. The catalog's `active_protocol` switches from `ieme-published` to the evaluator's protocol and `submission_open` to true; the site then shows "Submit a model result" and, with more than one protocol present, a protocol selector.
+4. Fill the "Ranked result submissions" section of [`pull_request_template.md`](../../.github/pull_request_template.md), which applies "once the official evaluator is available", for each result pull request.
+
+The published baselines stay in `ieme-published`; re-labelling them under a new protocol was ruled out ([decision](./decisions.mdx#own-protocol)).
+
+## Open questions the repository leaves to the procedure [#open]
+
+Each item below is a fact about the current code that the official procedure has to settle. None has a decision in the repository.
+
+| Question | What the code does today |
+| --- | --- |
+| Which judge model and settings | `--judge-model` is free (`YOUR_JUDGE_MODEL` in the README); the judge settings are recorded in `evaluation.json` but not checked against a required value |
+| How judge runs are made repeatable | The judge request sets no temperature or seed; a score is reproduced exactly only from its saved reference plan and `judge-progress/` ([Scoring](../benchmarks/ie-me/scoring.mdx#judge)) |
+| Whose reference plan | Each user generates a plan; the README asks to reuse one plan across the models compared, and runs under one parent folder share it by default |
+| What happens to items flagged `needs_review` | `evaluation.json` lists them in `worked_summary.review_item_ids`; no command or check reads that list |
+| Which metrics a submission must carry | `check_aggregate` requires the primary metric and a consistent `fully-correct` count; the other declared metrics are optional |
+
+## Kept for when it opens [#kept]
+
+- `previous_evaluators` on a release keeps approved historical (protocol, version) pairs, so a later evaluator update does not invalidate merged submissions.
+- Maintainers download each submission's evidence and run `submission verify-evidence` before merging ([Submit a result](../run-it/submit.mdx)).
+- A corrected run with the same configuration and protocol replaces its own summary, because the result ID is a hash of the protocol and the run settings.

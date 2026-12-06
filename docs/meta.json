@@ -3,7 +3,7 @@
   "description": "Public benchmarks, leaderboards and the livebench CLI from 1779 Lab",
   "pages": [
     "index",
-    "benchmark",
+    "benchmarks",
     "run-it",
     "reference",
     "develop",
