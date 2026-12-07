@@ -98,6 +98,17 @@ npm --prefix web run dev
 
 For a production build use `npm --prefix web run build`. GitHub Pages deploys the static build from `main` after checks pass. A maintainer sets **Settings → Pages → Build and deployment → Source → GitHub Actions** once. The workflow reads the configured site origin and base path from Pages. The default project URL is expected to be `https://celesnity.github.io/1779-LiveBenchmark/` after the initial deployment.
 
+### Cloud Run
+
+The root `Dockerfile` generates the catalog, builds the site, and serves the static files with nginx as a non-root user on Cloud Run's `PORT` (default `8080`). A Cloud Build GitHub trigger on `main` runs the checked-in `cloudbuild.yaml`, which builds the image, pushes it to Artifact Registry, and deploys it to the `celesnity-livebench` service.
+
+```bash
+docker build --build-arg SITE_URL=http://localhost:8080 -t celesnity-livebench:local .
+docker run --rm -p 8080:8080 celesnity-livebench:local
+```
+
+See [docs/develop/cloud-run.mdx](docs/develop/cloud-run.mdx) for the image, the build substitutions, the one-time Google Cloud setup, verification, and rollback.
+
 ## License
 
 The repository code is [Apache-2.0](LICENSE). The original IE/ME dataset is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and should be attributed to 1779 Lab and the *1779 IE/ME Reasoning Benchmark*. Dataset files are distributed on Hugging Face.

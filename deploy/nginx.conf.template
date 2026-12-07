@@ -1,0 +1,43 @@
+# Rendered to /etc/nginx/conf.d/default.conf when the container starts; only
+# ${PORT} is substituted (nginx variables such as $uri are left alone).
+server {
+    listen ${PORT};
+    server_name _;
+
+    root /srv/site;
+    index index.html;
+
+    # A types block here replaces the inherited list, so include it again.
+    # The stock list has no entry for the results.csv downloads.
+    include /etc/nginx/mime.types;
+    types {
+        text/csv csv;
+    }
+
+    server_tokens off;
+    charset utf-8;
+    charset_types text/css text/plain text/csv application/json application/javascript;
+
+    # Cloud Run terminates TLS and forwards to this port, so a redirect that
+    # adds a trailing slash must stay relative or it would name http and :8080.
+    absolute_redirect off;
+
+    # Cloud Run does not compress responses. Requests arrive through Google's
+    # front end with a Via header, which nginx skips unless told otherwise.
+    gzip on;
+    gzip_proxied any;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/css text/plain text/csv application/json application/javascript image/svg+xml;
+
+    # Astro puts a content hash in every file name under /_astro/.
+    location /_astro/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ =404;
+    }
+}

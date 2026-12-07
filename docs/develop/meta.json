@@ -6,6 +6,7 @@
     "architecture",
     "add-a-benchmark",
     "testing",
-    "website"
+    "website",
+    "cloud-run"
   ]
 }

@@ -57,3 +57,5 @@ Each model keeps one colour across the table, charts and atlas, in result order 
 [`.github/workflows/benchmark.yml`](../../.github/workflows/benchmark.yml) runs on every pull request, on pushes to `main` and on manual dispatch. The `checks` job runs ruff, mypy, pytest, `export-catalog`, `astro check`, the Node tests, the build and the Playwright tests ([Testing](./testing.mdx)). On `main` only, `pages-build` builds with `SITE_URL` and `SITE_BASE` from the Pages configuration and `deploy` publishes `web/dist`.
 
 A maintainer sets **Settings → Pages → Build and deployment → Source → GitHub Actions** once. The README expects the default project URL to be `https://celesnity.github.io/1779-LiveBenchmark/` after the first deployment.
+
+The same build can also be served from Cloud Run: a Cloud Build trigger builds the root `Dockerfile` and deploys it, as described on [Cloud Run deployment](./cloud-run.mdx).

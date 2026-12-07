@@ -3,6 +3,10 @@ title: Changelog
 description: What changed in each merged change, newest first.
 ---
 
+## 2026-12-08
+
+- Cloud Run deployment for the site: a root `Dockerfile` (catalog, Astro build, nginx), `cloudbuild.yaml` that builds, pushes and deploys the `celesnity-livebench` service on pushes to `main`, and a setup page under Develop. GitHub Pages is unchanged. (#PR)
+
 ## 2026-12-06
 
 - Site redesign in the celesnity.com style: the latest release lives at `/benchmarks/<id>/` (its versioned URL redirects there, downloads stay versioned), with charts, an area atlas, one colour per model and a heat ramp by value. (04ea6cb)
