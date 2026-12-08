@@ -4,10 +4,10 @@ Use a GitHub pull request for code, benchmark releases, or ranked model results.
 
 ## Ranked model results
 
-You can [score a saved run](README.md#score-a-saved-run) with a configurable model judge, the source numeric report, or existing grade counts. Ranked IE/ME submissions are pending the official grading procedure. The ranking cohort is the full, pinned 448-question release.
+You can [grade a saved run](README.md#judge-a-saved-run) now. Ranked IE/ME submissions open when a standard judge configuration is set. The ranking cohort is the full, pinned 448-question release. The evaluator writes the grading protocol, evaluator version, judge settings, aggregate scores, and one grade per item to `evaluation.json`.
 
 1. Follow the [quickstart](README.md#quickstart) and complete the full run. Record the model identifier and version, provider, and generation settings. Keep reference answers, prior responses, and engineering verification context out of the model input.
-2. Follow the official grading procedure once announced. Review the result and confirm all 448 responses and grades are present.
+2. Run `livebench eval --run-dir runs/MY-RUN --judge-model YOUR_JUDGE_MODEL` with the ranking configuration once announced. Review the result and confirm all 448 responses and grades are present.
 3. Publish `responses.jsonl` and `evaluation.json` in a public Hugging Face repository or on raw GitHub. Link the files at the full 40-character commit SHA. Review the evidence and metadata for any private content before publishing. The runner saves the worked answer and normalized usage.
 4. Generate the small summary and open a PR to `main` with that JSON file and the evidence links. Use the exact output path and keep the large evidence files in their public artifact repository.
 
