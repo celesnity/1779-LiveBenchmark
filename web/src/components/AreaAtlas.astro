@@ -1,0 +1,131 @@
+---
+import type { Release } from '../lib/catalog'
+import type { Row } from '../lib/stats'
+import { areaScores, buildViz } from '../lib/vizData'
+
+interface Props { release: Release; rows: Row[] }
+const { release, rows } = Astro.props
+const data = buildViz(release, rows)
+const topicKeys = Object.keys(data.topicMetrics)
+const defaultKey = topicKeys.includes('whole') ? 'whole' : topicKeys[0]
+const focus = data.models[0]
+const round = (v: number) => Math.round(v * 10) / 10
+
+// One drawing sheet per area. Each metric carries its own bars, leader and flags.
+const sheets = data.areas.map((area, index) => ({
+  area,
+  index,
+  topics: area.topics.map(id => data.topics.find(t => t.id === id)!),
+  size: area.topics.reduce((n, id) => n + (data.topics.find(t => t.id === id)?.items ?? 0), 0),
+  byKey: {} as Record<string, { scored: number; cells: { model: typeof data.models[number]; value?: number }[]; leaders: string[]; flag?: string; tone?: 'warn' }>,
+}))
+for (const key of topicKeys) {
+  const table = areaScores(data, key)
+  // How many models have this area as their weakest, for the sheet flag.
+  const weakest = new Map<string, number>()
+  for (const { cells } of table) {
+    const scored = cells.filter(c => c.value !== undefined)
+    if (scored.length < 2) continue
+    const low = Math.min(...scored.map(c => round(c.value!)))
+    for (const c of scored) if (round(c.value!) === low) weakest.set(c.area.id, (weakest.get(c.area.id) ?? 0) + 1)
+  }
+  for (const sheet of sheets) {
+    const cells = table.map(({ model, cells }) => ({ model, value: cells.find(c => c.area.id === sheet.area.id)?.value }))
+    const scored = table[0]?.cells.find(c => c.area.id === sheet.area.id)?.items ?? 0
+    const values = cells.filter(c => c.value !== undefined).map(c => round(c.value!))
+    const best = values.length ? Math.max(...values) : undefined
+    const leaders = best === undefined || best === 0 ? [] : cells.filter(c => c.value !== undefined && round(c.value) === best).map(c => c.model.name)
+    const weak = weakest.get(sheet.area.id) ?? 0
+    let flag: string | undefined, tone: 'warn' | undefined
+    if (weak >= 2) { flag = weak === data.models.length ? 'Weakest area for every model' : `Weakest area for ${weak} of ${data.models.length} models`; tone = 'warn' }
+    else if (leaders.length > 1) flag = 'Tied lead'
+    sheet.byKey[key] = { scored, cells, leaders, flag, tone }
+  }
+}
+const totals = Object.fromEntries(topicKeys.map(key => [key, sheets.reduce((n, s) => n + s.byKey[key].scored, 0)]))
+const max = 100
+const topicValue = (model: typeof data.models[number], id: string, key: string) => {
+  const v = model.topics[id]?.[key]
+  return typeof v === 'number' ? v : undefined
+}
+---
+<area-atlas data-metric={defaultKey} data-focus={focus?.id}>
+  <div class="atlas-bar">
+    <div class="segmented" role="radiogroup" aria-label="Area metric">
+      {topicKeys.map(key => <label><input type="radio" name="atlas-metric" value={key} checked={key === defaultKey} /><span>{data.topicMetrics[key].label.split(' · ')[0]}</span></label>)}
+    </div>
+    <label class="field inline"><span>Highlight</span>
+      <select name="atlas-focus">{data.models.map(m => <option value={m.id} selected={m.id === focus?.id}>{m.name}</option>)}</select>
+    </label>
+    <label class="field inline"><span>Order</span>
+      <select name="atlas-order">
+        <option value="sheet">Sheet order</option>
+        <option value="size">Most questions first</option>
+        <option value="weak">Weakest first for the highlighted model</option>
+      </select>
+    </label>
+  </div>
+
+  <ol class="atlas-grid">
+    {sheets.map(sheet => (
+      <li class="sheet" data-index={sheet.index} data-size={sheet.size}
+        data-weak={JSON.stringify(Object.fromEntries(topicKeys.map(key => [key, Object.fromEntries(sheet.byKey[key].cells.map(c => [c.model.id, c.value ?? null]))])))}>
+        <h3 class="sheet-title">{sheet.area.label}</h3>
+        {topicKeys.map(key => {
+          const s = sheet.byKey[key]
+          return <div class="sheet-body" data-metric={key} hidden={key !== defaultKey}>
+            <p class="sheet-meta">{s.scored} scored {release.item_label}{s.scored < sheet.size && ` of ${sheet.size}`} · {sheet.topics.length} {sheet.topics.length === 1 ? 'topic' : 'topics'}{s.flag && <span class:list={['sheet-flag', s.tone]}>{s.flag}</span>}</p>
+            <ol class="sheet-bars" aria-label={`${sheet.area.label}, ${data.topicMetrics[key].label}`}>
+              {s.cells.map(({ model, value }) => (
+                <li data-model={model.id} style={model.style} class:list={{ focus: model.id === focus?.id, lead: s.leaders.includes(model.name) }}>
+                  <span class="sheet-name">{model.name}</span>
+                  <span class="sheet-track" aria-hidden="true">{value !== undefined && <i style={`--w:${(100 * value / max).toFixed(1)}%`}></i>}</span>
+                  <span class="sheet-value">{value === undefined ? 'no score' : `${value.toFixed(1)}%`}</span>
+                </li>
+              ))}
+            </ol>
+            {data.models.map(model => (
+              <ol class="strip" data-model={model.id} hidden={model.id !== focus?.id} aria-label={`${model.name}, each topic in ${sheet.area.label}`}>
+                {sheet.topics.map(topic => {
+                  const v = topicValue(model, topic.id, key)
+                  return <li><a href={`?sort=topic-${topic.id}${key === defaultKey ? '' : `&metric=${key}`}#leaderboard`} class:list={['strip-cell', { none: v === undefined, small: topic.items < 5 }]}
+                    style={v !== undefined ? `--v:${v.toFixed(1)}%` : undefined}
+                    aria-label={`${topic.label}: ${v === undefined ? 'no score' : `${v.toFixed(1)}%`}, ${topic.items} ${release.item_label}. Open in the matrix`}
+                    title={`${topic.label} · ${topic.items} ${release.item_label}`}>{v === undefined ? '–' : Math.round(v)}</a></li>
+                })}
+              </ol>
+            ))}
+          </div>
+        })}
+      </li>
+    ))}
+  </ol>
+  <p class="footnote">Areas are this site's grouping of the {data.topics.length} topics by subject; they do not change any score. Area bars pool each topic's numeric result and cover {totals[defaultKey]} of {data.items} {release.item_label}, so they sit below the judged scores in Every topic. Strip cells under five {release.item_label} are faint: treat them as anecdotes.</p>
+</area-atlas>
+
+<script>
+  class AreaAtlas extends HTMLElement {
+    connectedCallback() {
+      const grid = this.querySelector<HTMLElement>('.atlas-grid')!
+      const sheets = [...grid.querySelectorAll<HTMLElement>('.sheet')]
+      const sync = () => {
+        const metric = this.querySelector<HTMLInputElement>('input[name="atlas-metric"]:checked')?.value ?? ''
+        const focusSelect = this.querySelector<HTMLSelectElement>('select[name="atlas-focus"]')!
+        const focus = focusSelect.value
+        const order = this.querySelector<HTMLSelectElement>('select[name="atlas-order"]')!.value
+        this.querySelectorAll<HTMLElement>('.sheet-body').forEach(body => { body.hidden = body.dataset.metric !== metric })
+        this.querySelectorAll<HTMLElement>('.strip').forEach(strip => { strip.hidden = strip.dataset.model !== focus })
+        this.querySelectorAll<HTMLElement>('.sheet-bars li').forEach(li => li.classList.toggle('focus', li.dataset.model === focus))
+        const key = (sheet: HTMLElement) => {
+          if (order === 'size') return -Number(sheet.dataset.size)
+          if (order === 'weak') return JSON.parse(sheet.dataset.weak!)[metric]?.[focus] ?? Number.MAX_VALUE
+          return Number(sheet.dataset.index)
+        }
+        // Reorder the list itself, not only the paint, so reading order follows the visual order.
+        sheets.slice().sort((a, b) => key(a) - key(b) || Number(a.dataset.index) - Number(b.dataset.index)).forEach(sheet => grid.append(sheet))
+      }
+      this.addEventListener('change', sync)
+    }
+  }
+  customElements.define('area-atlas', AreaAtlas)
+</script>

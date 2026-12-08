@@ -1,0 +1,183 @@
+---
+// A generative particle field for the release hero: thousands of ice-blue and white points
+// that trace a noise-driven surface seen in perspective. Its rows read as flowing wave lines,
+// points on height bands brighten into topographic contours, and loose dust drifts above it.
+// Decoration only: hidden from assistive tech, paused off screen, still under reduced motion.
+---
+<particle-field aria-hidden="true"><canvas></canvas></particle-field>
+
+<script>
+  import { simplex3 } from '../lib/noise'
+
+  const ICE = '158, 193, 255'
+  const WHITE = '236, 243, 255'
+  const LEVELS = 14
+
+  class ParticleField extends HTMLElement {
+    private ctx!: CanvasRenderingContext2D
+    private w = 0
+    private h = 0
+    private frame = 0
+    private last = 0
+    private visible = true
+    private pointer = { x: 0.5, y: 0.5, cx: 0, cy: 0 }
+    private dust: { x: number; y: number; z: number; s: number }[] = []
+    private sprite!: HTMLCanvasElement
+    private noise = simplex3(1779)
+
+    connectedCallback() {
+      const canvas = this.querySelector('canvas')!
+      this.ctx = canvas.getContext('2d')!
+      this.sprite = this.makeSprite()
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const resize = () => {
+        const box = this.getBoundingClientRect()
+        const dpr = Math.min(devicePixelRatio || 1, 2)
+        this.w = box.width; this.h = box.height
+        canvas.width = Math.round(box.width * dpr); canvas.height = Math.round(box.height * dpr)
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        this.seedDust()
+        this.draw(performance.now())
+      }
+      new ResizeObserver(resize).observe(this)
+      resize()
+      if (still) return
+
+      new IntersectionObserver(([entry]) => { this.visible = entry.isIntersecting; if (this.visible) this.loop() }).observe(this)
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.loop() })
+      const host = this.parentElement ?? this
+      host.addEventListener('pointermove', event => {
+        const box = this.getBoundingClientRect()
+        this.pointer.x = (event.clientX - box.left) / box.width
+        this.pointer.y = (event.clientY - box.top) / box.height
+      })
+      host.addEventListener('pointerleave', () => { this.pointer.x = 0.5; this.pointer.y = 0.5 })
+      this.loop()
+    }
+
+    private loop = () => {
+      cancelAnimationFrame(this.frame)
+      const tick = (now: number) => {
+        if (!this.visible || document.hidden) return
+        this.frame = requestAnimationFrame(tick)
+        // About 30 frames a second is plenty for motion this slow.
+        if (now - this.last < 32) return
+        this.last = now
+        this.draw(now)
+      }
+      this.frame = requestAnimationFrame(tick)
+    }
+
+    private makeSprite() {
+      const sprite = document.createElement('canvas')
+      sprite.width = sprite.height = 24
+      const g = sprite.getContext('2d')!
+      const grad = g.createRadialGradient(12, 12, 0, 12, 12, 12)
+      grad.addColorStop(0, `rgba(${WHITE}, 0.9)`)
+      grad.addColorStop(0.35, `rgba(${ICE}, 0.35)`)
+      grad.addColorStop(1, `rgba(${ICE}, 0)`)
+      g.fillStyle = grad
+      g.fillRect(0, 0, 24, 24)
+      return sprite
+    }
+
+    private seedDust() {
+      let s = 17
+      const rand = () => (s = (s * 16807) % 2147483647) / 2147483647
+      const count = Math.round(Math.min(1100, (this.w * this.h) / 420))
+      this.dust = Array.from({ length: count }, () => ({ x: rand(), y: rand() * 0.75, z: 0.25 + rand() * 0.75, s: rand() }))
+    }
+
+    private draw(now: number) {
+      const { ctx, w, h, noise } = this
+      if (!w || !h) return
+      const t = now / 1000
+      const p = this.pointer
+      p.cx += ((p.x - 0.5) - p.cx) * 0.04
+      p.cy += ((p.y - 0.5) - p.cy) * 0.04
+
+      // Points are bucketed by colour and brightness so the canvas changes fill style a few dozen times, not thousands.
+      const buckets: number[][] = Array.from({ length: LEVELS * 2 }, () => [])
+      const put = (x: number, y: number, size: number, alpha: number, white: boolean) => {
+        if (x < -4 || y < -4 || x > w + 4 || y > h + 4 || alpha <= 0.02) return
+        const level = Math.min(LEVELS - 1, Math.floor(alpha * LEVELS))
+        buckets[level + (white ? LEVELS : 0)].push(x, y, size)
+      }
+      const glows: number[] = []
+
+      // The surface: a plane in perspective whose height is layered noise plus a soft rise at the focal point.
+      const narrow = w < 720
+      const f = h * (narrow ? 0.8 : 0.9)
+      const cx = w * (narrow ? 0.5 : 0.64) - p.cx * w * 0.04
+      const horizon = h * (narrow ? 0.42 : 0.3) - p.cy * h * 0.03
+      const camY = 0.78
+      const xr = (w / h) * 0.95 + 0.6
+      const cols = Math.round(Math.min(260, Math.max(110, w / 5.5)))
+      const rows = narrow ? 34 : 46
+      const z0 = 0.95, z1 = 5.2
+      const fx = narrow ? 0.1 : 0.35, fz = 2.1
+      for (let r = 0; r < rows; r++) {
+        // Rows step evenly on screen (evenly in 1/z), so the wave lines keep an even rhythm front to back.
+        const z = 1 / (1 / z0 + ((1 / z1 - 1 / z0) * r) / (rows - 1))
+        const depth = 1 - (z - z0) / (z1 - z0)
+        const scale = f / z
+        for (let c = 0; c < cols; c++) {
+          const x = -xr + (2 * xr * c) / (cols - 1)
+          const drift = t * 0.045
+          let y = 0.26 * noise(x * 0.55, z * 0.55 - drift, t * 0.035)
+            + 0.11 * noise(x * 1.4 + 9, z * 1.4 - drift * 1.6, t * 0.06)
+            + 0.04 * noise(x * 3.2, z * 3.2, t * 0.1)
+          const d2 = (x - fx) ** 2 + (z - fz) ** 2
+          y += 0.3 * Math.exp(-d2 / 0.9)
+          const sx = cx + x * scale
+          const sy = horizon + (camY - y) * scale
+          // Height bands become contour lines.
+          const band = (y * 9 + 20) % 1
+          const contour = Math.max(0, 1 - Math.min(band, 1 - band) / 0.09)
+          const near = Math.exp(-d2 / 0.35)
+          let alpha = (0.1 + 0.42 * depth * depth + 0.18 * Math.max(0, y)) * (0.75 + 0.25 * noise(x * 4, z * 4, t * 0.2))
+          alpha += 0.32 * contour * (0.4 + 0.6 * depth) + 0.35 * near
+          const size = (0.55 + 1.05 * depth * depth + 0.5 * near) * (contour > 0.6 ? 1.15 : 1)
+          put(sx, sy, size, Math.min(alpha * 1.2, 1), contour > 0.55 || near > 0.6)
+          if (near > 0.55 && (r * 31 + c * 17) % 23 === 0) glows.push(sx, sy, near)
+        }
+      }
+
+      // Loose dust above the surface, carried by a slow noise flow; nearer grains move more with the pointer.
+      for (const d of this.dust) {
+        const ang = noise(d.x * 2.2, d.y * 2.2, t * 0.05 + d.s) * Math.PI
+        d.x += Math.cos(ang) * 0.00045 * d.z
+        d.y += Math.sin(ang) * 0.00025 * d.z
+        if (d.x < 0) d.x += 1; if (d.x > 1) d.x -= 1
+        if (d.y < 0) d.y += 0.75; if (d.y > 0.75) d.y -= 0.75
+        const px = d.x * w - p.cx * 40 * d.z
+        const py = d.y * h - p.cy * 24 * d.z
+        const twinkle = 0.6 + 0.4 * noise(d.s * 50, t * 0.3, 0)
+        put(px, py, 0.4 + d.z * 0.9, (0.08 + 0.3 * d.z) * twinkle, d.s > 0.85)
+      }
+
+      ctx.clearRect(0, 0, w, h)
+      for (let b = 0; b < buckets.length; b++) {
+        const list = buckets[b]
+        if (!list.length) continue
+        const white = b >= LEVELS
+        const alpha = ((b % LEVELS) + 0.5) / LEVELS
+        ctx.fillStyle = `rgba(${white ? WHITE : ICE}, ${alpha.toFixed(3)})`
+        for (let i = 0; i < list.length; i += 3) {
+          const s = list[i + 2]
+          ctx.fillRect(list[i] - s / 2, list[i + 1] - s / 2, s, s)
+        }
+      }
+      // A few soft points at the focal rise; small and faint, never a bloom.
+      ctx.globalCompositeOperation = 'lighter'
+      for (let i = 0; i < glows.length; i += 3) {
+        const size = 7 + 9 * glows[i + 2]
+        ctx.globalAlpha = 0.18 + 0.22 * glows[i + 2] * (0.6 + 0.4 * Math.sin(t * 0.7 + i))
+        ctx.drawImage(this.sprite, glows[i] - size / 2, glows[i + 1] - size / 2, size, size)
+      }
+      ctx.globalAlpha = 1
+      ctx.globalCompositeOperation = 'source-over'
+    }
+  }
+  if (!customElements.get('particle-field')) customElements.define('particle-field', ParticleField)
+</script>

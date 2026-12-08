@@ -1,0 +1,58 @@
+---
+title: Architecture
+description: The modules of the livebench package, how a run flows through them, and the boundaries they keep.
+icon: network
+sources: [src/livebench/]
+---
+
+`livebench` separates three things that change at different speeds: the generic runner and contracts, the per-benchmark adapters, and the publication layer that turns scores into the site's catalog.
+
+A new benchmark adds an adapter and a manifest; it does not touch the runner or the providers.
+
+```mermaid
+flowchart LR
+  cli[cli.py] --> registry[registry.py]
+  registry -->|manifest, adapter, evaluator| bench[benchmarks/ie_me]
+  cli --> datasets[datasets.py]
+  datasets -->|hf_hub_download, sha256| hub[(Hugging Face)]
+  cli --> runner[runner.py]
+  runner -->|prompt| providers[providers.py]
+  providers -->|HTTP| model[(Model endpoint)]
+  runner --> artifacts[artifacts.py]
+  cli --> evaluation[evaluation.py]
+  evaluation -->|Evaluator protocol| bench
+  cli --> publication[publication.py]
+  publication -->|catalog.json| web[web/]
+```
+
+## Components
+
+| Component | Code | Responsibility |
+| --- | --- | --- |
+| CLI | [`cli.py`](../../src/livebench/cli.py) | Argument parsing, environment variables, key checks, wiring |
+| Contracts | [`contracts.py`](../../src/livebench/contracts.py) | Strict, frozen pydantic models for manifests, runs, responses, evaluations and results |
+| Registry | [`registry.py`](../../src/livebench/registry.py) | `DatasetAdapter` and `Evaluator` protocols, `Release`, `builtin_registry()` |
+| Datasets | [`datasets.py`](../../src/livebench/datasets.py) | Pinned download, checksum, item count and duplicate checks |
+| Runner | [`runner.py`](../../src/livebench/runner.py) | Directory lock, resume, thread pool, append-only response log |
+| Providers | [`providers.py`](../../src/livebench/providers.py) | Request shapes, retries, usage normalisation for three backends |
+| Artifacts | [`artifacts.py`](../../src/livebench/artifacts.py) | Atomic JSON writes and recovering JSONL reads |
+| Evaluation | [`evaluation.py`](../../src/livebench/evaluation.py) | Load a saved run, call the evaluator, check one grade per item, add timing percentiles |
+| Metrics | [`metrics.py`](../../src/livebench/metrics.py) | Unit and consistency rules shared by evaluations and results |
+| Publication | [`publication.py`](../../src/livebench/publication.py) | Submission summaries, evidence checks, `results/` validation, catalog export |
+| IE/ME adapter | [`benchmarks/ie_me/`](../../src/livebench/benchmarks/ie_me/) | Manifest, row model and prompt, numeric parser, grade import, LLM judge and its prompts |
+
+## Data flow of one run
+
+1. `cli.py` resolves the release from the registry and builds a `Selection` (benchmark, version, split, dataset revision and checksum, prompt version).
+2. `datasets.py` fetches the split and verifies it; the adapter parses each row into a typed item.
+3. `runner.py` takes the directory lock, writes `run.json` on first use or checks it matches, reads the IDs already in `responses.jsonl`, and queues the rest.
+4. Worker threads ask the adapter for the prompt and the provider for a completion; the main thread appends each response and flushes.
+5. `eval` takes the same lock, checks the run against the manifest and the dataset, hands canonical-order responses and the response checksum to the evaluator, and validates the returned `Evaluation` before writing it.
+
+## Boundaries [#boundaries]
+
+- **The runner knows no dataset and no provider.** It sees `DatasetAdapter` and `Provider` protocols only, which is what lets a second benchmark reuse it (the test suite runs a dummy benchmark through evaluation and publication).
+- **Selection travels with every artifact.** Runs, evaluations and results all carry the same `Selection`, and every stage compares it with the manifest, so a file from another split, revision or prompt version is rejected rather than mixed in.
+- **Evaluators declare a protocol and version.** `evaluate_run` rejects an evaluation whose protocol or version differs from the evaluator's, and results are only ranked within one protocol.
+- **One writer per run directory.** A non-blocking file lock guards `run`, `eval` and `submission prepare`; a second process gets an error rather than waiting.
+- **Strict typing.** `mypy --strict` covers `src/`, and ruff checks `src` and `tests`.

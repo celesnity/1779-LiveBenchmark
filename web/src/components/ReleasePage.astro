@@ -1,0 +1,160 @@
+---
+// One release page. The newest version of a benchmark is served at /benchmarks/<id>/,
+// older versions at /benchmarks/<id>/<version>/.
+import Layout from './Layout.astro'
+import Leaderboard from './Leaderboard.astro'
+import Charts from './Charts.astro'
+import AreaAtlas from './AreaAtlas.astro'
+import ParticleField from './ParticleField.astro'
+import CodeBlock from './CodeBlock.astro'
+import { benchmarkPath, catalog, dataPath, repo, route, type Release } from '../lib/catalog'
+import { rankedRows, topicList } from '../lib/stats'
+import { citation, runCommands } from '../lib/commands'
+import type { MarkdownInstance } from 'astro'
+
+interface Props { release: Release }
+const { release } = Astro.props
+const content: Partial<Record<string, MarkdownInstance<Record<string, unknown>>>> = import.meta.glob('../content/*/*.md', { eager: true })
+const entry = content[`../content/${release.id}/${release.version}.md`]
+const Article = entry?.Content
+const headings = entry?.getHeadings().filter(h => h.depth === 2) ?? []
+const versions = catalog.filter(item => item.id === release.id)
+const items = release.splits[release.ranking_split].items
+const rows = rankedRows(release, release.active_protocol)
+const topics = topicList(rows)
+const commands = runCommands(release)
+// Result files stay under the versioned path, so a download or citation never changes under the reader.
+const base = dataPath(release)
+const protocolLabel = release.active_protocol === release.baseline_protocol ? 'Published baseline protocol' : `Protocol ${release.active_protocol}`
+// Split the title so one word carries the Caslon italic accent.
+const accent = 'Reasoning'
+const [before, after] = release.title.includes(accent) ? release.title.split(accent) : [release.title, null]
+const sections = [
+  { id: 'leaderboard', text: 'Every topic' },
+  { id: 'charts', text: 'Findings' },
+  { id: 'atlas', text: 'Areas' },
+  ...(Article ? [{ id: 'method', text: 'Methodology' }] : []),
+  { id: 'run', text: 'Run it' },
+  { id: 'cite', text: 'Cite' },
+]
+---
+<Layout title={release.title + ' | 1779 Live Benchmark'} description={release.description}>
+  <section class="hero hero-field" aria-labelledby="release-title">
+    <ParticleField />
+    <div class="frame hero-inner">
+      <div class="hero-main">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href={route() + '#benchmarks'}>Benchmarks</a><span aria-hidden="true">/</span><span aria-current="page">v{release.version}</span>
+        {versions.length > 1 && versions.filter(v => v.version !== release.version).map(v => <a href={benchmarkPath(v)}>v{v.version}</a>)}
+      </nav>
+      <h1 id="release-title" class="release-title">{after === null ? before : <>{before}<em>{accent}</em>{after}</>}</h1>
+      <p class="hero-lede">{release.description}</p>
+      <ul class="hero-facts" aria-label="Release facts">
+        <li><strong>v{release.version}</strong> release</li>
+        <li><strong>{items}</strong> {release.item_label}</li>
+        <li><strong>{topics.length}</strong> topics</li>
+        <li><strong>{rows.length}</strong> models</li>
+        <li>{protocolLabel}</li>
+        <li>{release.license}</li>
+      </ul>
+      <div class="hero-actions">
+        <a class="pill pill-solid" href="#run">Run this benchmark</a>
+        <a class="pill pill-ghost" href={`https://huggingface.co/datasets/${release.dataset}`}>Hugging Face dataset</a>
+        <a class="hero-link" href={release.report}>Release report</a>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="section-rail void" aria-label="On this page">
+    <div class="frame rail-inner">
+      {sections.map(item => <a href={`#${item.id}`} data-toc={item.id}>{item.text}</a>)}
+    </div>
+  </nav>
+
+  <section id="leaderboard" class="board void" aria-labelledby="leaderboard-title">
+    <div class="frame">
+      <div class="board-head">
+        <h2 id="leaderboard-title">Every topic</h2>
+      </div>
+      <Leaderboard {release} />
+      <p class="footnote">95% Wilson intervals. <a class="text-link" href={Article ? '#methodology' : release.report}>How we score</a></p>
+    </div>
+  </section>
+
+  <section id="charts" class="paper-section charts void" aria-labelledby="charts-title">
+    <div class="frame">
+      <div class="charts-head">
+        <h2 id="charts-title">Findings</h2>
+      </div>
+      <Charts {release} {rows} />
+    </div>
+  </section>
+
+  <section id="atlas" class="board board-follow atlas void" aria-labelledby="atlas-title">
+    <div class="frame">
+      <div class="board-head">
+        <h2 id="atlas-title">Six areas, one sheet each</h2>
+        <p class="board-result">Where each model is strong or weak across {topics.length} engineering topics, grouped by subject.</p>
+      </div>
+      <AreaAtlas {release} {rows} />
+    </div>
+  </section>
+
+  {Article && <section id="method" class="paper-section method" aria-labelledby="method-title">
+    <div class="frame split">
+      <div class="split-head sticky">
+        <h2 id="method-title">Methodology</h2>
+        <p class="method-note">How the benchmark is built, scored and versioned.</p>
+        <ul class="method-toc">{headings.map(h => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ul>
+      </div>
+      <div class="prose"><Article /></div>
+    </div>
+  </section>}
+
+  <section id="run" class="night-section night-void" aria-labelledby="run-title">
+    <div class="frame split">
+      <div class="split-head">
+        <h2 id="run-title">Run it yourself</h2>
+        <p>Install <a class="text-link" href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>, clone the <a class="text-link" href={repo}>repository</a>, and run from its root. A dry run checks the dataset and settings without calling a model.</p>
+      <aside class="status status-night">
+        <p><strong>{release.submission_open ? 'Submit a model result.' : release.evaluation_available ? 'Score your own run.' : 'Official evaluator pending.'}</strong> {release.submission_open ? 'Publish a reproducible result through a GitHub pull request.' : release.evaluation_available ? 'Use the CLI to judge saved responses or produce the numeric report. Ranked submissions are pending the official grading procedure.' : 'You can run the benchmark now. Ranked result submissions open when the official evaluator ships.'}</p>
+        {release.evaluation_available && !release.submission_open
+          ? <a class="text-link" href={repo + '#score-a-saved-run'}>Scoring instructions</a>
+          : <a class="text-link" href={repo + '/blob/main/CONTRIBUTING.md'}>Contribution guide</a>}
+      </aside>
+      </div>
+      <div class="code-stack">
+        <CodeBlock label="Install" code={commands.setup} />
+        <CodeBlock label="Dry run on the dev split" code={commands.dry} />
+        <CodeBlock label="Full run, archived settings" code={commands.full} />
+        <CodeBlock label="Numeric report" code={commands.score} />
+      </div>
+    </div>
+  </section>
+
+  <section id="cite" class="night-section night-void cite" aria-labelledby="cite-title">
+    <div class="frame split">
+      <div class="split-head">
+        <h2 id="cite-title">Cite</h2>
+        <p>Results as files, ranked for the {protocolLabel.toLowerCase()}.</p>
+        <div class="hero-actions">
+          <a class="pill pill-ghost" href={base + 'results.csv'} download>Download CSV</a>
+          <a class="pill pill-ghost" href={base + 'results.json'} download>Download JSON</a>
+        </div>
+      </div>
+      <CodeBlock label="BibTeX" code={citation(release)} />
+    </div>
+  </section>
+</Layout>
+<script>
+  const links = new Map([...document.querySelectorAll<HTMLAnchorElement>('[data-toc]')].map(link => [link.dataset.toc!, link]))
+  const targets = [...links.keys()].map(id => document.getElementById(id)).filter((el): el is HTMLElement => !!el)
+  const observer = new IntersectionObserver(entries => {
+    const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+    if (!visible) return
+    links.forEach(link => link.removeAttribute('aria-current'))
+    links.get(visible.target.id)?.setAttribute('aria-current', 'location')
+  }, { rootMargin: '-20% 0px -70% 0px' })
+  targets.forEach(target => observer.observe(target))
+</script>

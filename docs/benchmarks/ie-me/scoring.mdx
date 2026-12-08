@@ -1,0 +1,80 @@
+---
+title: Scoring
+description: How saved responses become scores, through the LLM judge, the worked score, the trap check, the grade import and the numeric parser.
+icon: scale
+sources: [src/livebench/benchmarks/ie_me/report_judge.py, src/livebench/benchmarks/ie_me/judge.py, src/livebench/benchmarks/ie_me/numeric.py, src/livebench/benchmarks/ie_me/*.md, src/livebench/evaluation.py, src/livebench/metrics.py]
+---
+
+`livebench eval` scores a saved run in one of three ways: an LLM judge you configure, an import of existing grade counts, or a numeric-only report.
+
+Every score records the **grading protocol** that produced it, and only scores under the same protocol are compared or ranked together.
+
+## Grading protocols [#protocols]
+
+| Protocol | Produced by | Evaluator | Status |
+| --- | --- | --- | --- |
+| `ieme-published` | The published baselines (historical) | none in this repository | Fixed; baselines are checksum-pinned |
+| `ieme-report-worked-v1` | `eval --judge-model` ([`report_judge.py`](../../../src/livebench/benchmarks/ie_me/report_judge.py)) | `ReportJudge` 1.0.0 | Available; not yet the official ranking configuration |
+| `ieme-source-grade-counts-v1` | `eval --grades-file` ([`judge.py`](../../../src/livebench/benchmarks/ie_me/judge.py)) | `IEMEEvaluator` 1.0.0 | Available for importing existing grades |
+
+`--numeric-only` writes a separate `numeric-report.json` and no `evaluation.json`, so it has no protocol. Ranked submissions are pending: the built-in release sets `ranked_submissions=False`, and `submission prepare` refuses until an official ranking configuration exists ([Roadmap](../../research/roadmap.mdx)).
+
+## The LLM judge [#judge]
+
+```mermaid
+flowchart LR
+  ref[Worked reference] -->|reference_steps_prompt.md| plan[Reference plan: 3 to 8 steps per question]
+  plan --> grade[Grading prompt]
+  resp[Candidate response] --> grade
+  ref --> grade
+  resp --> trap[Trap prompt]
+  trapdata[Trap fields] --> trap
+  grade -->|parts, method_match, steps_present| scores[evaluation.json]
+  trap -->|trap_followed| scores
+```
+
+1. **Reference plan.** Before grading, the judge turns each worked reference into three to eight distinct key steps with [`reference_steps_prompt.md`](../../../src/livebench/benchmarks/ie_me/reference_steps_prompt.md). The plan is fingerprinted by the dataset selection, the judge settings and the prompt. Pass `--judge-reference-steps PATH` to choose its file; otherwise runs under the same parent directory share `judge-reference-steps/<fp>.json` (`<fp>` is the first 24 hex characters of the fingerprint) for the same release, split and judge configuration. Reuse one plan across every model you compare.
+2. **Grading.** [`judge_prompt.md`](../../../src/livebench/benchmarks/ie_me/judge_prompt.md) receives the question, answer keys, worked reference, relative tolerance, the fixed steps and the candidate response. The trap fields are withheld. It judges each part independently, rates `method_match` 0, 1 or 2, marks each step present or absent, lists errors and can set `needs_review`.
+3. **Trap diagnostic.** [`trap_prompt.md`](../../../src/livebench/benchmarks/ie_me/trap_prompt.md) runs as a separate call with the question, the response and the trap fields only. A trap counts when the response adopts the wrong method or commits to a result that clearly identifies it; a wrong route mentioned and then corrected does not count.
+
+A blank response gets every part wrong without a judge call. A reply that is not valid JSON for the expected shape is asked again once, then the item fails with "Rerun to resume". Completed judgments are saved in `judge-progress/` inside the run directory, so a rerun with the same configuration continues where it stopped.
+
+### Metrics from the judge
+
+| Metric | Computation |
+| --- | --- |
+| `fully-correct` | Questions with every part judged correct |
+| `whole` | `fully-correct` ÷ questions × 100 |
+| `judged-parts` | Parts judged correct ÷ all parts × 100 |
+| `numeric-parts` | From the numeric parser below, over numeric parts only |
+| `trap-follows` | Questions where the trap check returned `trap_followed: true` |
+| `median-seconds`, `p95-seconds` | Linear-interpolated percentiles of response time, added by [`evaluation.py`](../../../src/livebench/evaluation.py) |
+
+### Worked score [#worked-score]
+
+Each question also gets a worked score on a 0 to 1 scale:
+
+```text
+worked = 0.4 × final-part score + 0.3 × (method_match / 2) + 0.3 × step coverage
+```
+
+The final-part score is the fraction of parts judged correct; step coverage is the fraction of reference steps present. The verdict is `complete` when every part is correct, `method_match` is 2 and coverage is at least 0.8; `fail` when fewer than half the parts are correct and coverage is below 0.5; `partial` otherwise. `evaluation.json` records the mean worked score, the verdict counts and the IDs of items flagged `needs_review`.
+
+### Reproducibility
+
+The judge request sets no temperature or seed, so a fresh judgment can differ between reruns. What makes a score auditable is what `evaluation.json` records: the judge settings, a SHA-256 over the three prompts, the SHA-256 of the reference plan and of `responses.jsonl`. Keep the plan and `judge-progress/` to reproduce a score exactly.
+
+## Importing grades [#grade-import]
+
+`eval --grades-file grades.json` takes a JSON array with one object per question: `id`, `parts_correct` and `parts_total`. The import requires exactly one entry per question, `parts_total` equal to the question's number of parts and `0 ≤ parts_correct ≤ parts_total`. It computes the same aggregate metrics (without traps or worked scores) and records the SHA-256 of the grade file.
+
+## The numeric parser [#numeric]
+
+[`numeric.py`](../../../src/livebench/benchmarks/ie_me/numeric.py) reproduces the final-answer parser of the source benchmark's `script/chapter_accuracy.py`:
+
+- It reads the text after the **last** `Final answer:` line. Bold markers, heading marks and list bullets before the marker are ignored.
+- It splits parts on labels `(a)` to `(g)`, or `a.` / `a)` at a line start or after `;`. Without labels the whole block is part `a`.
+- It reads the first number in each part: thousands separators, decimals, scientific notation, `× 10^n`, fractions and percentages. A percentage is divided by 100 unless the expected unit is a percentage; a fraction is multiplied by 100 when the expected unit is `%`.
+- A part is correct when `|value - key| ≤ rel_tolerance × |key|` (a tolerance of `rel_tolerance` when the key is zero). Parts whose key is a string are skipped; parts with no readable number count as unparsed.
+
+Only questions whose answer key is entirely numeric count toward numeric whole-question accuracy. Per-topic results on the leaderboard use these numeric counts.

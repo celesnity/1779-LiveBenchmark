@@ -1,0 +1,122 @@
+---
+title: CLI
+description: Every livebench command and flag, with defaults from the argument parser.
+icon: terminal
+sources: [src/livebench/cli.py]
+---
+
+`livebench` is the only entry point (`livebench.cli:main` in [`pyproject.toml`](../../pyproject.toml)).
+
+Run it through uv from the repository root, `uv run --locked livebench <command>`, and use `livebench <command> --help` for the parser's own summary. Errors print `Error: …` and exit with status 1; Ctrl-C exits with 130 and keeps saved work for resume.
+
+| Command | Does |
+| --- | --- |
+| `list` | List releases, split sizes and whether an evaluator is available |
+| `fetch` | Download and verify a dataset split |
+| `run` | Generate responses for a split |
+| `eval` | Score a saved run |
+| `submission prepare` / `validate` / `verify-evidence` | Build and check result summaries |
+| `export-catalog` | Validate `results/` and write the site's catalog |
+
+`livebench --version` prints the package version.
+
+## `livebench list`
+
+```bash
+livebench list
+```
+
+Output: `1779-ie-me-reasoning-benchmark 1.0.0  full=448, dev=96, eval=352  evaluator=ready`.
+
+## `livebench fetch`
+
+```bash
+livebench fetch BENCHMARK [--version RELEASE] [--split SPLIT] [--dataset-file PATH] [--offline]
+```
+
+Prints the path of the verified dataset file.
+
+| Flag | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `BENCHMARK` | string | required | Release ID, e.g. `1779-ie-me-reasoning-benchmark` |
+| `--version` | string | the registry's default version (`1.0.0`) | Release version |
+| `--split` | string | the ranking split (`full`) | `full`, `dev` or `eval` |
+| `--dataset-file` | path | none | Use a local copy of the original pinned JSONL; it must match the checksum |
+| `--offline` | flag | off | Read only the local Hugging Face cache |
+
+## `livebench run`
+
+```bash
+livebench run BENCHMARK --model MODEL --out DIR [options]
+```
+
+Takes every `fetch` flag, plus:
+
+| Flag | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `--backend` | `openai`, `anthropic`, `ollama` | `ollama` | Model transport, see [Connect a model](../run-it/models.mdx) |
+| `--model` | string | required | Exact model ID sent to the endpoint |
+| `--model-revision` | string | none | Revision label recorded in `run.json` |
+| `--endpoint` | URL | `BASE_URL` or the backend default | Base URL of the API |
+| `--reasoning-effort` | string | `REASONING_EFFORT` or none | Sent as the backend's effort or thinking setting |
+| `--adaptive-thinking` | flag | off; on for Anthropic when an effort is set | Anthropic adaptive thinking |
+| `--max-output-tokens` | int | `16384` | Output token limit |
+| `--num-ctx` | int | `65536` for Ollama | Ollama context size; must exceed `--max-output-tokens` |
+| `--workers` | int | `4` | Parallel requests |
+| `--timeout` | float, seconds | `900` | Per-request HTTP timeout |
+| `--out` | path | required | Run directory; reuse it to resume |
+| `--dry-run` | flag | off | Verify the dataset and settings without inference |
+
+Exits with status 1 if any item failed; rerun to retry only the missing items.
+
+## `livebench eval`
+
+```bash
+livebench eval --run-dir DIR [--numeric-only | --grades-file FILE | --judge-model MODEL] [options]
+```
+
+Prints the path of the file it wrote. With none of the three modes it uses the grade import and fails asking for `--grades-file`.
+
+| Flag | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `--run-dir` | path | required | A directory written by `run` |
+| `--dataset-file` | path | none | Local copy of the pinned split |
+| `--numeric-only` | flag | off | Write `numeric-report.json` |
+| `--grades-file` | path | none | Import source-format grade counts into `evaluation.json` |
+| `--judge-model` | string | none | Grade with an LLM judge into `evaluation.json` |
+| `--judge-backend` | `openai`, `anthropic`, `ollama` | `openai` | Judge transport |
+| `--judge-endpoint` | URL | `JUDGE_BASE_URL` or the backend default | Judge base URL |
+| `--judge-reasoning-effort` | string | none | Judge effort; turns on adaptive thinking for Anthropic |
+| `--judge-reference-steps` | path | `<run-dir parent>/judge-reference-steps/<fp>.json` (first 24 hex characters of the fingerprint) | Reference plan to reuse or create; requires `--judge-model` |
+| `--judge-workers` | int | `4` | Parallel judge calls |
+| `--judge-timeout` | float, seconds | `180` | Per-request HTTP timeout |
+| `--judge-max-output-tokens` | int | `8192` | Judge output limit; below `65536` for Ollama, whose judge context is fixed at `65536` |
+
+The judge key is `JUDGE_API_KEY`, else the backend's key variable. See [Scoring](../benchmarks/ie-me/scoring.mdx).
+
+## `livebench submission`
+
+```bash
+livebench submission prepare --run-dir DIR --out DIR --name NAME --provider PROVIDER \
+  --responses-url URL --grades-url URL [--dataset-file PATH]
+livebench submission validate [--results DIR]
+livebench submission verify-evidence SUMMARY --responses FILE --grades FILE [--dataset-file PATH]
+```
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--name` | required | Public model display name |
+| `--provider` | required | Public provider label |
+| `--responses-url`, `--grades-url` | required | Commit-pinned public URLs of `responses.jsonl` and `evaluation.json` |
+| `--out` | required | Directory for the summary, normally `results/<benchmark>/<version>/full/submissions` |
+| `--results` | `results` | Folder that `validate` reads |
+
+`validate` prints `Validated N results`; `verify-evidence` prints `Verified result evidence and item coverage`. `prepare` is closed for the current release, see [Submit a result](../run-it/submit.mdx).
+
+## `livebench export-catalog`
+
+```bash
+livebench export-catalog --out web/src/generated/catalog.json [--results results]
+```
+
+Validates every result file, then writes one JSON entry per release: the manifest, `current`, `evaluation_available`, `submission_open`, `active_protocol` and the results. The site build needs this file; see [Website](../develop/website.mdx).

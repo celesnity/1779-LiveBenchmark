@@ -58,7 +58,26 @@ export function route(path = '') {
   return `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${path}`
 }
 
+// The release a benchmark's own URL shows: the one marked current, else the last listed.
+export function latestReleases() {
+  const ids = [...new Set(catalog.map(release => release.id))]
+  return ids.map(id => {
+    const versions = catalog.filter(release => release.id === id)
+    return versions.find(release => release.current) ?? versions[versions.length - 1]
+  })
+}
+
+export function isLatest(release: Release) {
+  return latestReleases().some(item => item.id === release.id && item.version === release.version)
+}
+
+// Where a release page lives: the newest version at /benchmarks/<id>/, older ones under their version.
 export function benchmarkPath(release: Release) {
+  return isLatest(release) ? route(`benchmarks/${release.id}/`) : dataPath(release)
+}
+
+// Versioned home of a release's files (results.csv, results.json); never moves.
+export function dataPath(release: Release) {
   return route(`benchmarks/${release.id}/${release.version}/`)
 }
 

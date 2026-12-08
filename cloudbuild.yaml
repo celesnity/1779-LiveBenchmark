@@ -1,0 +1,66 @@
+substitutions:
+  _ARTIFACT_REGISTRY: asia-southeast1-docker.pkg.dev
+  _ARTIFACT_REPOSITORY: cloud-run-source-deploy
+  _DEPLOY_REGION: asia-southeast1
+  _SERVICE_NAME: celesnity-livebench
+  # Public origin the pages are built for, e.g. https://benchmarks.example.com.
+  # Leave empty to build for the service's own run.app URL; set it on the
+  # trigger once a custom hostname routes to the service.
+  _SITE_URL: ''
+
+steps:
+  - id: Site URL
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        site_url="${_SITE_URL}"
+        if [ -z "$$site_url" ]; then
+          site_url="$$(gcloud run services describe "${_SERVICE_NAME}" \
+            --platform=managed \
+            --region="${_DEPLOY_REGION}" \
+            --format='value(status.url)')"
+        fi
+        if [ -z "$$site_url" ]; then
+          echo "No site URL: set _SITE_URL on the trigger or create the service first." >&2
+          exit 1
+        fi
+        echo "Building the site for $$site_url"
+        printf '%s' "$$site_url" > /workspace/.site-url
+
+  - id: Build
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -ceu
+      - |
+        docker build --no-cache \
+          --build-arg SITE_URL="$$(cat /workspace/.site-url)" \
+          --tag "${_ARTIFACT_REGISTRY}/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA" \
+          .
+
+  - id: Push
+    name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_ARTIFACT_REGISTRY}/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA
+
+  - id: Deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - update
+      - ${_SERVICE_NAME}
+      - --platform=managed
+      - --image=${_ARTIFACT_REGISTRY}/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA
+      - --region=${_DEPLOY_REGION}
+      - --quiet
+
+images:
+  - ${_ARTIFACT_REGISTRY}/$PROJECT_ID/${_ARTIFACT_REPOSITORY}/${_SERVICE_NAME}:$COMMIT_SHA
+
+options:
+  logging: CLOUD_LOGGING_ONLY

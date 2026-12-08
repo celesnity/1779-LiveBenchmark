@@ -1,0 +1,77 @@
+---
+title: Quickstart
+description: From a fresh clone to a verified dry run, a full run and a scored evaluation.
+icon: rocket
+sources: [README.md, pyproject.toml, src/livebench/cli.py, src/livebench/runner.py]
+---
+
+This page takes you from a clone to a scored run of the IE/ME benchmark.
+
+The dry run needs no model credentials and takes a minute; a full run takes as long as your model needs for 448 questions.
+
+<Callout type="info">Needs [uv](https://docs.astral.sh/uv/getting-started/installation/). Inference needs either a running Ollama with the model pulled, or an API key for an OpenAI-compatible or Anthropic endpoint. The judge needs a model endpoint of its own.</Callout>
+
+<Steps>
+  <Step>
+    ### Install
+
+    The project pins its Python version (`.python-version`) and locks its dependencies.
+    ```bash
+    uv sync --locked --no-dev
+    uv run --locked --no-dev livebench list
+    ```
+    `list` prints each release and its splits: `1779-ie-me-reasoning-benchmark 1.0.0  full=448, dev=96, eval=352  evaluator=ready`.
+  </Step>
+  <Step>
+    ### Fetch and verify the dataset
+
+    ```bash
+    uv run --locked --no-dev livebench fetch 1779-ie-me-reasoning-benchmark --version 1.0.0
+    ```
+    This downloads the pinned file from Hugging Face, checks its SHA-256 and prints its local path.
+  </Step>
+  <Step>
+    ### Dry run
+
+    ```bash
+    uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --split dev \
+      --backend ollama --model qwen3:8b --out runs/quickstart --dry-run
+    ```
+    A dry run validates the dataset rows and the run settings without inference and prints `Verified 96 items · ollama · qwen3:8b`.
+  </Step>
+  <Step>
+    ### Run the full set
+
+    Start Ollama, pull the model and drop `--dry-run`. The full split is the default; pin the version for reproducibility.
+    ```bash
+    uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --version 1.0.0 \
+      --backend ollama --model gemma4:e4b --workers 4 --num-ctx 65536 \
+      --max-output-tokens 32000 --out runs/gemma4-full
+    ```
+    The runner writes `run.json` and `responses.jsonl` under `--out`. If it stops, rerun the same command with the same directory to resume. Give a changed model or setting a new directory.
+  </Step>
+  <Step>
+    ### Score it
+
+    The numeric report needs no judge:
+    ```bash
+    uv run --locked --no-dev livebench eval --run-dir runs/gemma4-full --numeric-only
+    ```
+    For whole-question accuracy and the worked score, choose a versioned judge model:
+    ```bash
+    uv run --locked --no-dev livebench eval --run-dir runs/gemma4-full \
+      --judge-backend openai --judge-model YOUR_JUDGE_MODEL \
+      --judge-reference-steps runs/ie-me-full-reference-steps.json
+    ```
+    These write `numeric-report.json` and `evaluation.json` in the run directory. See [Report format](../reference/report-format.mdx).
+  </Step>
+</Steps>
+
+If a step stops with an `Error:` line (a directory that belongs to a different run, a held lock, a failed download, missing responses), see [Troubleshooting](./troubleshooting.mdx).
+
+## Next
+
+<Cards>
+  <Card title="Connect a model" href="/run-it/models" icon="plug">backends, endpoints, keys and generation settings</Card>
+  <Card title="Scoring" href="/benchmarks/ie-me/scoring" icon="scale">what the judge and the numeric parser compute</Card>
+</Cards>

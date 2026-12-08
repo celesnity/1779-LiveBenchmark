@@ -1,0 +1,49 @@
+---
+title: Add a benchmark or evaluator
+description: Add a new benchmark release or an official evaluator, and run the checks CI runs.
+icon: plus
+sources: [CONTRIBUTING.md, src/livebench/registry.py, src/livebench/contracts.py, src/livebench/benchmarks/, web/src/content/]
+---
+
+A new benchmark is a manifest, a dataset adapter and a registry entry; the runner, providers and site pick it up without changes.
+
+Follow this when adding a benchmark release or replacing the evaluator of an existing one.
+
+<Steps>
+  <Step>
+    ### Write the manifest
+
+    Add a versioned `benchmark.toml` next to the adapter, as in [`benchmarks/ie_me/benchmark.toml`](../../src/livebench/benchmarks/ie_me/benchmark.toml): the Hub dataset, its immutable revision, each split's file, SHA-256 and item count, the metric definitions and the ranking split. Every key is listed on [Configuration](../reference/config.mdx).
+  </Step>
+  <Step>
+    ### Implement the dataset adapter
+
+    Implement the `DatasetAdapter` protocol from [`registry.py`](../../src/livebench/registry.py): `load(path)` yields typed items with an `id`, and `prompt(item)` builds the model input. [`benchmarks/ie_me/dataset.py`](../../src/livebench/benchmarks/ie_me/dataset.py) is the reference.
+  </Step>
+  <Step>
+    ### Register the release
+
+    Add the release and its default version in `builtin_registry()`. Set `ranked_submissions=False` until an official ranking configuration exists.
+  </Step>
+  <Step>
+    ### Add content and results
+
+    Add the release article at `web/src/content/<benchmark>/<version>.md` and validated public results under `results/<benchmark>/<version>/<ranking-split>/`. Baseline files need their SHA-256 in `baseline_sha256`. Give the benchmark its own docs folder, `docs/benchmarks/<name>/`, with a benchmark card like [IE/ME](../benchmarks/ie-me/overview.mdx).
+  </Step>
+  <Step>
+    ### Check it
+
+    Run the checks CI runs, in the order listed under [Run everything locally](./testing.mdx#run-everything): ruff, mypy, pytest, `export-catalog`, then the site's check, unit tests, build and browser tests. A new benchmark should pass `export-catalog` with its results in place.
+  </Step>
+</Steps>
+
+## Official evaluators [#official-evaluators]
+
+Implement the `Evaluator` protocol in [`registry.py`](../../src/livebench/registry.py) and inject it into the release. `evaluate(run, items, responses, responses_sha256)` receives the run, the reference items, the responses in canonical item order and the response checksum. It returns an `Evaluation` with exactly one grade per item, the declared aggregate metrics and optional topics; `evaluate_run` rejects anything else.
+
+- Reuse the published baseline protocol ID only when the scores are comparable. Give an incompatible scoring method a distinct protocol ID.
+- When you update an evaluator, keep approved historical (protocol, version) pairs in the release's `previous_evaluators`, so existing submissions stay valid.
+
+## Tests
+
+The suite already runs a dummy second benchmark through evaluation and publication; copy that test for a new adapter or evaluator. What each test covers is on [Testing](./testing.mdx).

@@ -1,0 +1,12 @@
+{
+  "title": "Develop",
+  "root": true,
+  "pages": [
+    "---Develop---",
+    "architecture",
+    "add-a-benchmark",
+    "testing",
+    "website",
+    "cloud-run"
+  ]
+}

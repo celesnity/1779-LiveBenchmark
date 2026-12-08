@@ -1,0 +1,255 @@
+---
+import type { Release } from '../lib/catalog'
+import type { Row } from '../lib/stats'
+import { fmt, frontier, frontierTitle, latencySpread, partialGap, rankBars } from '../lib/viz'
+import { buildViz, difference } from '../lib/vizData'
+import { MODEL_COLORS } from '../lib/palette'
+
+interface Props { release: Release; rows: Row[] }
+const { release, rows } = Astro.props
+const data = buildViz(release, rows)
+const stamp = `v${release.version} · ${data.items} ${release.item_label}`
+// A lighter tint of each model colour for the second dot in its stipple.
+const tint = (hex: string, t: number) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')).join('')
+const metricKeys = Object.keys(data.metrics)
+const accuracyKeys = metricKeys.filter(key => data.metrics[key].unit === 'percentage')
+const hasTime = 'median-seconds' in data.metrics
+const hasGap = 'judged-parts' in data.metrics
+
+const minus = (v: number, digits = 1) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(digits)}`
+const signed = (v: number) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`
+const composition = data.areas.map(area => ({
+  area,
+  items: area.topics.reduce((n, id) => n + (data.topics.find(t => t.id === id)?.items ?? 0), 0),
+}))
+const maxItems = Math.max(...composition.map(c => c.items))
+const largest = [...data.topics].sort((a, b) => b.items - a.items)[0]
+// Each kept panel is titled with what it shows, computed from the data.
+const gapsPts = hasGap ? data.models.map(m => m.metrics['judged-parts'] - m.metrics[data.primary]).filter(v => Number.isFinite(v)) : []
+const gapTitle = gapsPts.length && Math.min(...gapsPts) > 0
+  ? `Every model gets parts right more often than whole questions: ${Math.round(Math.min(...gapsPts))} to ${Math.round(Math.max(...gapsPts))} points more`
+  : 'Part accuracy against whole-question accuracy'
+const frontierHeading = hasTime ? frontierTitle(data, data.primary, 'median-seconds') : 'Accuracy against response time'
+const steps = data.models.slice(0, -1).map((a, i) => ({ a, b: data.models[i + 1], diff: difference(a, data.models[i + 1]) }))
+const open = steps.filter(s => s.diff && s.diff.lo <= 0 && s.diff.hi >= 0)
+const h2hTitle = !steps.some(s => s.diff) ? 'Head to head'
+  : open.length === 0 ? 'Every step in the ranking is settled: each interval clears zero'
+  : `${open[0].a.name} against ${open[0].b.name} is not settled`
+const largestArea = [...composition].sort((a, b) => b.items - a.items)[0]
+const mixTitle = largestArea ? `${largestArea.area.label} supplies ${largestArea.items} of ${data.items} ${release.item_label}` : 'Where the questions come from'
+const json = JSON.stringify(data).replace(/</g, '\\u003c')
+---
+<script type="application/json" id="viz-data" set:html={json} />
+<!-- Stipple fills: bars are drawn as fields of points rather than solid blocks, one pattern per model colour. -->
+<svg class="viz-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="pc-stipple" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.1" fill="#9ec1ff" />
+      <circle cx="3" cy="3" r=".85" fill="#eef3ff" />
+    </pattern>
+    <pattern id="pc-stipple-hi" width="3" height="3" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".95" fill="#cfe0ff" />
+      <circle cx="2.5" cy="2.5" r=".6" fill="#ffffff" />
+    </pattern>
+    {MODEL_COLORS.map((color, slot) => <>
+      <pattern id={`pc-m${slot}`} width="4" height="4" patternUnits="userSpaceOnUse">
+        <circle cx="1" cy="1" r="1.1" fill={color} />
+        <circle cx="3" cy="3" r=".85" fill={tint(color, .45)} />
+      </pattern>
+      <pattern id={`pc-m${slot}-hi`} width="3" height="3" patternUnits="userSpaceOnUse">
+        <circle cx="1" cy="1" r=".95" fill={tint(color, .25)} />
+        <circle cx="2.5" cy="2.5" r=".6" fill={tint(color, .7)} />
+      </pattern>
+    </>)}
+  </defs>
+</svg>
+
+<div class="viz-grid">
+  {hasGap && <viz-panel class="viz wide" data-chart="gap">
+    <header class="viz-head">
+      <div><h3>{gapTitle}</h3><p>Partial credit gap: how far part accuracy runs ahead of whole questions.</p></div>
+    </header>
+    <ul class="viz-legend">
+      <li><i class="key-dot"></i>Whole-question accuracy</li>
+      <li><i class="key-ring"></i>Part accuracy, judge</li>
+    </ul>
+    <div class="viz-plot" set:html={partialGap(data, {}, 1100)} />
+    <div class="viz-tip" hidden><strong></strong><span></span><small></small></div>
+    <footer class="viz-foot"><p>Right-hand figure: the gap in points. A wide gap means the model gets parts right but rarely finishes a whole problem.</p></footer>
+  </viz-panel>}
+
+  {hasTime && <viz-panel class="viz wide" data-chart="frontier">
+    <header class="viz-head">
+      <div><h3 data-title>{frontierHeading}</h3><p>Accuracy against response time. Up and to the left is better. A model is on the frontier when no other model is both faster and more accurate.</p></div>
+      <span class="viz-stamp">{stamp}</span>
+    </header>
+    <div class="viz-tools">
+      <label class="field inline"><span>Accuracy</span>
+        <select name="y">{accuracyKeys.map(key => <option value={key} selected={key === data.primary}>{data.metrics[key].label}</option>)}</select>
+      </label>
+      <div class="segmented" role="radiogroup" aria-label="Response time statistic">
+        <label><input type="radio" name="frontier-x" data-key="x" value="median-seconds" checked /><span>Median</span></label>
+        {'p95-seconds' in data.metrics && <label><input type="radio" name="frontier-x" data-key="x" value="p95-seconds" /><span>P95</span></label>}
+      </div>
+      <label class="toggle"><input type="checkbox" name="scale" value="log" checked /><span>Log scale</span></label>
+    </div>
+    <div class="viz-plot" set:html={frontier(data, { y: data.primary, x: 'median-seconds', scale: 'log' }, 1100)} />
+    <div class="viz-tip" hidden><strong></strong><span></span><small></small></div>
+    <footer class="viz-foot"><p>Response time runs from request to complete response and depends on the endpoint and generation settings. Vertical bars are 95% Wilson intervals.</p></footer>
+  </viz-panel>}
+
+  {hasTime && <viz-panel class="viz wide" data-chart="latency">
+    <header class="viz-head">
+      <div><h3>Response time spread</h3><p>Typical response against the slow tail, fastest first.</p></div>
+    </header>
+    <ul class="viz-legend">
+      <li><i class="key-dot"></i>Median</li>
+      <li><i class="key-ring"></i>95th percentile</li>
+    </ul>
+    <div class="viz-plot" set:html={latencySpread(data, {}, 540)} />
+    <div class="viz-tip" hidden><strong></strong><span></span><small></small></div>
+    <footer class="viz-foot"><p>Right-hand figure: p95 divided by median. Seconds on the axis.</p></footer>
+  </viz-panel>}
+
+  <viz-panel class="viz wide" data-chart="rank">
+    <header class="viz-head">
+      <div><h3>Model rankings</h3><p>One metric at a time, best first. Whole-question accuracy shows its 95% interval.</p></div>
+      <span class="viz-stamp">{stamp}</span>
+    </header>
+    <div class="viz-tools">
+      <div class="tabs" role="radiogroup" aria-label="Ranking metric">
+        {metricKeys.map(key => <label><input type="radio" name="rank-metric" data-key="metric" value={key} checked={key === data.primary} /><span>{data.metrics[key].short}</span></label>)}
+      </div>
+    </div>
+    <div class="viz-plot" set:html={rankBars(data, { metric: data.primary }, 1100)} />
+    <div class="viz-tip" hidden><strong></strong><span></span><small></small></div>
+    <footer class="viz-foot">
+      <p>Trap follows and response times: lower is better, so the shortest bar ranks first.</p>
+      <details class="viz-table">
+        <summary>Data table</summary>
+        <div class="table-scroll"><table>
+          <caption class="sr-only">Every overall metric for each model</caption>
+          <thead><tr><th scope="col">Model</th>{metricKeys.map(key => <th scope="col" class="num">{data.metrics[key].short}</th>)}</tr></thead>
+          <tbody>{data.models.map(m => <tr><th scope="row">{m.name}</th>{metricKeys.map(key => <td class="num">{fmt(m.metrics[key], data.metrics[key].unit)}</td>)}</tr>)}</tbody>
+        </table></div>
+      </details>
+    </footer>
+  </viz-panel>
+
+
+  <section class="viz" aria-labelledby="h2h-title">
+    <header class="viz-head">
+      <div><h3 id="h2h-title">{h2hTitle}</h3><p>Head to head: row model minus column model, whole-question accuracy in points.</p></div>
+    </header>
+    <div class="fade-wrap"><div class="table-scroll">
+      <table class="h2h-table">
+        <caption class="sr-only">Pairwise differences in whole-question accuracy with 95% intervals</caption>
+        <thead><tr><th scope="col"><span class="sr-only">Row model</span></th>{data.models.map(m => <th scope="col" class="num">{m.name}</th>)}</tr></thead>
+        <tbody>
+          {data.models.map(a => <tr>
+            <th scope="row">{a.name}</th>
+            {data.models.map(b => {
+              if (a.id === b.id) return <td class="num self" aria-label="Same model">·</td>
+              const diff = difference(a, b)
+              if (!diff) return <td class="num">–</td>
+              const clear = diff.lo > 0 || diff.hi < 0
+              return <td class:list={['num', { ahead: clear && diff.d > 0, behind: clear && diff.d < 0, unclear: !clear }]}>
+                <strong>{minus(diff.d)}</strong>
+                <small>{signed(diff.lo)} to {signed(diff.hi)}</small>
+              </td>
+            })}
+          </tr>)}
+        </tbody>
+      </table>
+    </div></div>
+    <footer class="viz-foot"><p>Small figures: 95% interval (Newcombe), treating each run as independent; a paired test on the same questions would be tighter. Shaded cells clear zero. Outlined cells do not, so the order of that pair is not settled.</p></footer>
+  </section>
+
+  <section class="viz" aria-labelledby="mix-title">
+    <header class="viz-head">
+      <div><h3 id="mix-title">{mixTitle}</h3><p>Where the questions come from: {data.items} {release.item_label} across {data.topics.length} topics, grouped by area.</p></div>
+    </header>
+    <ol class="mix-list">
+      {composition.map(({ area, items }) => <li>
+        <span class="mix-name">{area.label}<small>{area.topics.length} {area.topics.length === 1 ? 'topic' : 'topics'}</small></span>
+        <span class="mix-bar" aria-hidden="true"><i style={`--w:${(100 * items / maxItems).toFixed(1)}%`}></i></span>
+        <span class="mix-count">{items}<small>{(100 * items / data.items).toFixed(0)}%</small></span>
+      </li>)}
+    </ol>
+    {largest && <footer class="viz-foot"><p>The largest topic, {largest.short}, holds {largest.items} {release.item_label} ({(100 * largest.items / data.items).toFixed(0)}% of the set).</p></footer>}
+  </section>
+</div>
+
+<script>
+  import { frontierTitle, renderers, type ChartKind, type VizData } from '../lib/viz'
+
+  const data: VizData = JSON.parse(document.getElementById('viz-data')!.textContent!)
+
+  class VizPanel extends HTMLElement {
+    private plot!: HTMLElement
+    private width = 0
+    connectedCallback() {
+      this.plot = this.querySelector('.viz-plot')!
+      this.addEventListener('change', () => this.render(true))
+      new ResizeObserver(() => this.render()).observe(this.plot)
+      const tipBox = this.querySelector<HTMLElement>('.viz-tip')!
+      const show = (target: Element | null) => {
+        const mark = target?.closest<SVGElement>('[data-tip-title]')
+        if (!mark || !this.contains(mark)) { tipBox.hidden = true; return }
+        const [title, value, note] = tipBox.children as unknown as HTMLElement[]
+        title.textContent = mark.dataset.tipValue ?? ''
+        value.textContent = mark.dataset.tipTitle ?? ''
+        note.textContent = mark.dataset.tipNote ?? ''
+        tipBox.hidden = false
+        const box = mark.getBoundingClientRect(), host = this.getBoundingClientRect()
+        const left = Math.min(Math.max(8, box.left - host.left + box.width / 2 - tipBox.offsetWidth / 2), host.width - tipBox.offsetWidth - 8)
+        tipBox.style.left = `${left}px`
+        tipBox.style.top = `${box.top - host.top - tipBox.offsetHeight - 8}px`
+      }
+      this.addEventListener('pointerover', event => show(event.target as Element))
+      this.addEventListener('pointerleave', () => { tipBox.hidden = true })
+      this.addEventListener('focusin', event => show(event.target as Element))
+      this.addEventListener('focusout', () => { tipBox.hidden = true })
+    }
+    state() {
+      const out: Record<string, string> = {}
+      this.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach(input => {
+        const key = input.dataset.key ?? input.name
+        if (input instanceof HTMLInputElement && input.type === 'radio') { if (input.checked) out[key] = input.value }
+        else if (input instanceof HTMLInputElement && input.type === 'checkbox') out[key] = input.checked ? input.value : 'linear'
+        else out[key] = input.value
+      })
+      return out
+    }
+    render(force = false) {
+      const width = Math.round(this.plot.clientWidth)
+      if (!width || (!force && width === this.width)) return
+      this.width = width
+      const kind = this.dataset.chart as ChartKind
+      const state = this.state()
+      // Remember where each ranked row sat, so a re-rank can slide rows to their new places.
+      const before = new Map([...this.plot.querySelectorAll<SVGGraphicsElement>('.mark[data-id]')].map(mark => [mark.dataset.id!, mark.getBoundingClientRect().top]))
+      this.plot.innerHTML = (renderers[kind] as (d: VizData, s: Record<string, string>, w: number) => string)(data, state, width)
+      if (force && before.size && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        this.plot.querySelectorAll<SVGGraphicsElement>('.mark[data-id]').forEach(mark => {
+          const from = before.get(mark.dataset.id!)
+          const dy = from === undefined ? 0 : from - mark.getBoundingClientRect().top
+          if (Math.abs(dy) > 1) mark.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })
+        })
+      }
+      const title = this.querySelector('[data-title]')
+      if (title && kind === 'frontier') title.textContent = frontierTitle(data, state.y, state.x)
+      const name = this.querySelector('[data-focus-name]')
+      if (name && state.focus) name.textContent = data.models.find(m => m.id === state.focus)?.name ?? ''
+    }
+  }
+  customElements.define('viz-panel', VizPanel)
+
+  // A white edge fade tells the reader a table scrolls sideways, and goes away at the end.
+  document.querySelectorAll<HTMLElement>('.fade-wrap').forEach(wrap => {
+    const scroller = wrap.querySelector<HTMLElement>('.table-scroll')!
+    const update = () => wrap.classList.toggle('more', scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1)
+    scroller.addEventListener('scroll', update, { passive: true })
+    new ResizeObserver(update).observe(scroller)
+  })
+</script>

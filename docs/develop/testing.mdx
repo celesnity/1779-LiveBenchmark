@@ -1,0 +1,76 @@
+---
+title: Testing
+description: How the Python suite, the static checks and the site tests run, locally and in the CI job that gates every pull request.
+icon: test-tube
+sources: [tests/test_benchmark.py, pyproject.toml, .github/workflows/benchmark.yml, .github/workflows/docs.yml, web/package.json, web/playwright.config.ts, web/src/lib/ranking.test.mjs, web/tests/benchmark.spec.ts]
+---
+
+One CI job, `checks`, lints, type-checks and tests the package, validates every committed result and builds and tests the site; no test calls a real model or the Hugging Face Hub.
+
+The job runs on every pull request, on pushes to `main` and on manual dispatch ([`benchmark.yml`](../../.github/workflows/benchmark.yml)). The deployment jobs that follow it on `main` are on [Website](./website.mdx#ci).
+
+## Run everything locally [#run-everything]
+
+Run from the repository root: the tests read the committed `results/` folder by relative path.
+
+```bash
+uv sync --locked
+uv run --locked ruff check src tests
+uv run --locked mypy
+uv run --locked pytest
+uv run --locked livebench export-catalog --out web/src/generated/catalog.json
+npm --prefix web ci
+npm --prefix web run check
+npm --prefix web test
+npm --prefix web run build
+```
+
+Browser tests need Chromium once: `cd web && npx playwright install chromium && npm run test:browser`. CI runs the same steps in this order, with uv `0.13.4` and the Node version from `.node-version`, and installs Chromium with `--with-deps`.
+
+| Check | Tool and settings | Covers |
+| --- | --- | --- |
+| Lint | ruff, rules `E4`, `E7`, `E9`, `F`, `I`, `UP`, `B`, line length 100, target Python 3.12 ([`pyproject.toml`](../../pyproject.toml)) | `src`, `tests` |
+| Types | `mypy --strict` | `src` |
+| Python tests | pytest, `testpaths = ["tests"]` | [`tests/test_benchmark.py`](../../tests/test_benchmark.py) |
+| Results | `livebench export-catalog` validates every file under `results/` | the committed baselines |
+| Site types | `astro check` | `web/` |
+| Site unit tests | `node --test src/lib/*.test.mjs` | [`ranking.test.mjs`](../../web/src/lib/ranking.test.mjs) |
+| Site build | `astro build` | `web/dist` |
+| Browser tests | Playwright against `astro preview` on `127.0.0.1:4321` | [`benchmark.spec.ts`](../../web/tests/benchmark.spec.ts) |
+
+## The Python suite
+
+All tests live in one file, [`tests/test_benchmark.py`](../../tests/test_benchmark.py). The `example` fixture writes a one-row IE/ME dataset (`14.1#001`, one part, `rel_tolerance` 0.01) to a temporary folder and copies the built-in release with that file's checksum and `items = 1`. The row carries an extra hidden field so tests can check it never reaches a prompt.
+
+Nothing leaves the machine: `hf_hub_download` is replaced with a stub, HTTP goes through `httpx.MockTransport`, and model and judge providers are small fake classes that return fixed replies.
+
+| Test | Checks |
+| --- | --- |
+| `test_hub_fetch_pins_revision_and_checks_file` | `fetch` asks the Hub for the pinned revision anonymously (`token=False`) and rejects a changed file by checksum |
+| `test_prompt_and_resumption` | the prompt is `INSTRUCTION` plus the question; a truncated last line is recovered on resume; a changed model in the same directory is refused |
+| `test_provider_retries_and_normalizes_anthropic` | HTTP 429 is retried after 1 s; Anthropic headers, adaptive thinking, text-only answers and cache tokens in usage |
+| `test_second_benchmark_evaluation_and_publication` | a dummy benchmark runs through evaluation, `submission prepare`, `verify-evidence` and `export-catalog`; one grade per item; tampered evidence fails |
+| `test_builtin_evaluator_requires_source_grade_file` | `eval` without a mode asks for `--grades-file` |
+| `test_published_baselines_remain_in_their_own_protocol` | the committed baselines are all `ieme-published`, submissions are closed, and the `fully-correct` counts are 249, 149, 120 and 24 |
+| `test_ie_me_uses_source_grade_counts` | the grade import's metrics, topics and checksums; a wrong part count is rejected |
+| `test_numeric_report_uses_original_final_answer_marker` | a variant marker such as `Final answer (a):` is not read, as in the source scripts; chapter timing in the numeric report |
+| `test_report_judge_counts_partial_credit_and_trap_separately` | judge partial credit, worked score 0.7, trap counting; the grader never sees trap fields; a rerun reuses saved judgments and a changed response reuses the reference plan |
+| `test_published_baseline_snapshot_rejects_unapproved_rows` | an extra baseline file not pinned in the manifest fails validation |
+
+The dummy benchmark in `test_second_benchmark_evaluation_and_publication` is what keeps the runner, evaluation and publication layers free of IE/ME specifics (see [Architecture](./architecture.mdx#boundaries)).
+
+## The site tests [#site-tests]
+
+- [`ranking.test.mjs`](../../web/src/lib/ranking.test.mjs): ties share a rank and keep a stable order by ID; ascending metrics sort with missing values last.
+- [`benchmark.spec.ts`](../../web/tests/benchmark.spec.ts): the old URLs `/benchmarks/1779-ie-me/1.0.0/` and `/benchmarks/1779-ie-me-reasoning-benchmark/1.0.0/` redirect to `/benchmarks/1779-ie-me-reasoning-benchmark/`; the published Sonnet row in the results matrix; keyboard sorting by metrics and topics; the topic metric switch; the chart controls; method and the versioned CSV and JSON downloads; the area atlas opening a topic in the matrix; a 390 px wide phone layout without horizontal overflow.
+
+[`playwright.config.ts`](../../web/playwright.config.ts) starts the preview server itself and reads an optional `CHROMIUM_PATH` for the browser binary. The site tests need `web/src/generated/catalog.json`, so run `export-catalog` first.
+
+## What is not tested
+
+- No test calls a real model endpoint, a real judge model or the Hub; the IE/ME evaluators run on the one-row fixture only.
+- The numeric parser's match with the source benchmark's `script/chapter_accuracy.py` is covered by one marker case, not by a comparison against the source scripts' output.
+
+## The docs check
+
+A separate workflow, [`docs.yml`](../../.github/workflows/docs.yml), runs [`check_docs.py`](../../.github/docs/check_docs.py) against the pull request's base branch on every pull request: the pages must be valid, and a page whose `sources:` name a changed file must change too. Locally: `python3 .github/docs/check_docs.py docs --base origin/main`. Label a pull request `skip-docs` when it does not affect what the docs say. After a merge to `main` the same workflow sends `docs/` to Plan.

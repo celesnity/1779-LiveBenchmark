@@ -1,0 +1,126 @@
+---
+title: Cloud Run deployment
+description: The container image that serves the built site, the Cloud Build trigger that publishes it to Cloud Run, and the one-time Google Cloud setup.
+icon: cloud
+sources: [Dockerfile, cloudbuild.yaml, .dockerignore, deploy/nginx.conf.template]
+---
+
+A Cloud Build trigger on `main` builds the site into a container image and deploys it to the Cloud Run service `celesnity-livebench`.
+
+The setup follows the Celesnity landing page (`celesnity-ldp`): a root `Dockerfile`, a checked-in `cloudbuild.yaml`, and a trigger created from the Cloud Run console. Nothing here replaces the GitHub Pages deployment on [Website](./website.mdx#ci); the two run side by side until a maintainer turns one off.
+
+```mermaid
+flowchart LR
+  push[push to main] --> trigger[Cloud Build trigger]
+  trigger -->|docker build| image[Artifact Registry image]
+  image -->|gcloud run services update| service[Cloud Run: celesnity-livebench]
+```
+
+| Resource | Container process | Public |
+| --- | --- | --- |
+| Service `celesnity-livebench` | nginx serving the static build on `PORT` | Yes |
+
+The service is public and stateless. It has no database, runtime secrets, environment variables or private upstream, and the build reads no secrets.
+
+## The image [#image]
+
+[`Dockerfile`](../../Dockerfile) has three stages:
+
+| Stage | Base | Does |
+| --- | --- | --- |
+| `catalog` | `python:3.13.16-slim-bookworm` with uv 0.13.4 | `uv sync --locked --no-dev`, then `livebench export-catalog` from `results/`. A result that fails validation fails the build. |
+| `build` | `node:22.23.4-bookworm-slim` | `npm ci` and `npm run build` in `web/`, with the generated catalog and the `SITE_URL` build argument. |
+| `runtime` | `nginxinc/nginx-unprivileged:1.30-alpine` | Serves `web/dist` from `/srv/site` as the non-root `nginx` user. |
+
+`SITE_URL` is required: Astro writes it into the canonical link of the versioned release URL, so a runtime variable cannot change it. When the Node version in `.node-version` or the uv version in the CI workflow changes, change the matching base image in the `Dockerfile`.
+
+[`deploy/nginx.conf.template`](../../deploy/nginx.conf.template) is rendered when the container starts, with Cloud Run's `PORT` (default `8080`). It:
+
+- keeps the trailing-slash redirect relative, because Cloud Run terminates TLS in front of the container;
+- compresses HTML, CSS, JavaScript, JSON, CSV and SVG;
+- marks the hashed files under `/_astro/` as immutable for a year and everything else as `no-cache`;
+- serves `results.csv` as `text/csv`.
+
+Build and run it locally:
+
+```bash
+docker build --build-arg SITE_URL=http://localhost:8080 -t celesnity-livebench:local .
+docker run --rm -p 8080:8080 celesnity-livebench:local
+```
+
+## The build [#build]
+
+[`cloudbuild.yaml`](../../cloudbuild.yaml) runs four steps:
+
+| Step | Does |
+| --- | --- |
+| Site URL | Takes `_SITE_URL`, or the service's own `run.app` URL when it is empty. |
+| Build | `docker build --no-cache` with that URL, tagged with the commit SHA. |
+| Push | Pushes the image to Artifact Registry. |
+| Deploy | `gcloud run services update` with the new image. |
+
+| Substitution | Default | Meaning |
+| --- | --- | --- |
+| `_ARTIFACT_REGISTRY` | `asia-southeast1-docker.pkg.dev` | Registry host |
+| `_ARTIFACT_REPOSITORY` | `cloud-run-source-deploy` | Docker repository |
+| `_DEPLOY_REGION` | `asia-southeast1` | Cloud Run region |
+| `_SERVICE_NAME` | `celesnity-livebench` | Service and image name |
+| `_SITE_URL` | empty | Public origin of the site, such as `https://benchmarks.example.com`. Set it on the trigger once a custom hostname routes to the service. |
+
+The Deploy step updates a service; it does not create one. The service has to exist before the first build, which the console flow below takes care of.
+
+## Set it up once [#setup]
+
+Use the Google Cloud project and region that host `celesnity-ldp`, so both sites are operated the same way.
+
+<Steps>
+  <Step>
+    ### Prepare the project
+
+    Cloud Run, Cloud Build and Artifact Registry are already enabled there, and the `cloud-run-source-deploy` repository exists. Create a runtime service account named `celesnity-livebench` with no roles; do not run the service as the default Compute Engine account.
+
+    ```bash
+    gcloud iam service-accounts create celesnity-livebench \
+      --project=PROJECT_ID \
+      --display-name="1779 Live Benchmark site"
+    ```
+
+    The identity the trigger builds with needs to push to Artifact Registry, deploy and read the service, act as the runtime service account and write build logs.
+  </Step>
+  <Step>
+    ### Give Cloud Build access to the repository
+
+    In GitHub, add `celesnity/1779-LiveBenchmark` to the repositories the Google Cloud Build app can read (**Organization settings → GitHub Apps → Google Cloud Build → Configure**).
+  </Step>
+  <Step>
+    ### Create the service and its trigger
+
+    Open **Cloud Run → Deploy container → Service** and choose **Continuously deploy from a repository**. Select **Set up with Cloud Build**, the repository `celesnity/1779-LiveBenchmark`, branch `^main$`, build type **Cloud Build configuration file** and path `/cloudbuild.yaml`.
+
+    Name the service `celesnity-livebench`, in `asia-southeast1`, with the `celesnity-livebench` service account. Set container port `8080`, CPU `1`, memory `512 MiB`, concurrency `80`, minimum instances `0` and maximum instances `10`. Allow unauthenticated access, then click **Create**.
+
+    The trigger builds the image, pushes it and deploys the first revision. Do not start a second build by hand while it runs.
+  </Step>
+</Steps>
+
+<Callout type="info">A Cloud Run service name starts with a letter, so the service cannot be named after the repository (`1779-…`).</Callout>
+
+## Check a deployment [#verify]
+
+```bash
+SERVICE_URL="$(gcloud run services describe celesnity-livebench \
+  --project=PROJECT_ID --region=asia-southeast1 --format='value(status.url)')"
+curl --fail --silent --show-error --head "${SERVICE_URL}/"
+curl --fail --silent --show-error --head "${SERVICE_URL}/benchmarks/1779-ie-me-reasoning-benchmark/"
+```
+
+1. The Cloud Build result is **Succeeded** for the commit you expect.
+2. The Cloud Run revision is **Ready** and receives 100% of traffic.
+3. Both requests return `200`, and the pages load their CSS, fonts and images.
+4. The canonical link on `/benchmarks/1779-ie-me-reasoning-benchmark/1.0.0/` names the origin you expect.
+
+## Hostname and rollback [#hostname]
+
+Point a hostname at the service only after the `run.app` URL is healthy. Then set `_SITE_URL` to that origin on the trigger and run it once, so the canonical link is rebuilt.
+
+To roll back, open **Cloud Run → celesnity-livebench → Revisions → Manage traffic** and send 100% to a known-good revision. DNS does not change between revisions.

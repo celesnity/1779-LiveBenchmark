@@ -1,0 +1,65 @@
+---
+title: 1779 Live Benchmark
+description: Public datasets, model results and the livebench CLI from 1779 Lab at Celesnity.
+icon: gauge
+sources: [README.md, CONTRIBUTING.md, pyproject.toml, src/livebench/benchmarks/ie_me/benchmark.toml]
+---
+
+1779 Live Benchmark holds the public benchmarks of 1779 Lab: the release manifests, the `livebench` CLI that runs and scores them, the published result summaries and the static leaderboard site.
+
+The first release is the **1779 IE/ME Reasoning Benchmark v1.0.0**: 448 industrial and manufacturing engineering questions, four published baselines, and a judge you configure to score your own runs. Ranked submissions are pending the official grading procedure.
+
+| | |
+| --- | --- |
+| Stack | Python 3.12+ (pinned 3.13.16), uv, pydantic, httpx, huggingface-hub · Astro site on Node 22.23.4 |
+| Entry point | `livebench` ([`src/livebench/cli.py`](../src/livebench/cli.py)) |
+| Dataset | [Hugging Face](https://huggingface.co/datasets/1779-lab/1779-IE-ME-Reasoning-Benchmark), pinned to one revision |
+| Results | [`results/`](../results/) |
+| Status | v1.0.0 released · scoring available · ranked submissions pending |
+
+## What do you want to evaluate
+
+| You need | Look at |
+| --- | --- |
+| how well a model chooses and carries through an engineering method | [IE/ME Reasoning Benchmark](./benchmarks/ie-me/overview.mdx) |
+| the published baseline scores and their result files | [Leaderboard](./benchmarks/ie-me/leaderboard.mdx) |
+| your own model's whole-question accuracy and worked score | [Quickstart](./run-it/quickstart.mdx), then [Scoring](./benchmarks/ie-me/scoring.mdx#judge) |
+| a judge-free check of a run against the source numbers | [The numeric parser](./benchmarks/ie-me/scoring.mdx#numeric) |
+| how often a model follows the planned wrong method | [Trap diagnostic](./benchmarks/ie-me/scoring.mdx#judge) |
+| an OpenAI-compatible, Anthropic or Ollama endpoint connected | [Connect a model](./run-it/models.mdx) |
+| a result on the ranked leaderboard | [Submit a result](./run-it/submit.mdx) (not open yet) |
+| a new benchmark or evaluator in this repository | [Add a benchmark](./develop/add-a-benchmark.mdx) |
+| a run that stopped with an error | [Troubleshooting](./run-it/troubleshooting.mdx) |
+| what is planned for the grading procedure | [Roadmap](./research/roadmap.mdx) |
+
+<Cards>
+  <Card title="Leaderboard" href="/benchmarks/ie-me/leaderboard" icon="trophy">
+    four baselines on the full 448-question set
+  </Card>
+  <Card title="Run on your model" href="/run-it/quickstart" icon="rocket">
+    from a fresh clone to a scored run
+  </Card>
+  <Card title="Dataset" href="/benchmarks/ie-me/dataset" icon="database">
+    splits, schema, topics, checksums and licence
+  </Card>
+  <Card title="Scoring" href="/benchmarks/ie-me/scoring" icon="scale">
+    whole questions, worked score, traps and protocols
+  </Card>
+</Cards>
+
+## Run it
+
+```bash
+uv sync --locked --no-dev
+uv run --locked --no-dev livebench fetch 1779-ie-me-reasoning-benchmark --version 1.0.0
+uv run --locked --no-dev livebench run 1779-ie-me-reasoning-benchmark --split dev --backend ollama --model qwen3:8b --out runs/quickstart --dry-run
+```
+
+```mermaid
+flowchart LR
+  hub[Hugging Face dataset] -->|pinned revision, sha256| run[livebench run]
+  run -->|run.json, responses.jsonl| evaluate[livebench eval]
+  evaluate -->|evaluation.json or numeric-report.json| prepare[submission prepare]
+  prepare -->|result summary JSON| results[results/]
+  results -->|export-catalog| site[Astro site on GitHub Pages]
+```

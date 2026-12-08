@@ -1,0 +1,61 @@
+---
+title: Website
+description: The static Astro leaderboard site, how it reads results, and how CI builds and deploys it to GitHub Pages.
+icon: globe
+sources: [web/, .github/workflows/benchmark.yml, src/livebench/publication.py, DESIGN.md, .impeccable/design.json]
+---
+
+The site in [`web/`](../../web/) is a static Astro build with no backend.
+
+It renders the catalog that `livebench export-catalog` writes from the validated result files, so a result that fails validation can never reach the site.
+
+```mermaid
+flowchart LR
+  results[results/] -->|export-catalog| catalog[web/src/generated/catalog.json]
+  content[web/src/content/benchmark/version.md] --> astro[astro build]
+  catalog --> astro
+  astro -->|web/dist| pages[GitHub Pages]
+```
+
+## Run it locally
+
+Install the Node version in `.node-version` (22.23.4), then:
+
+```bash
+uv sync --locked
+uv run --locked livebench export-catalog --out web/src/generated/catalog.json
+npm --prefix web ci
+npm --prefix web run dev
+```
+
+`web/src/generated/` is ignored by git; regenerate it whenever `results/` changes. `npm --prefix web run build` makes the production build in `web/dist`.
+
+## Pages
+
+| Route | Code | Shows |
+| --- | --- | --- |
+| `/` | [`index.astro`](../../web/src/pages/index.astro) | Hero with a generative particle field, current releases and the quickstart |
+| `/benchmarks/<id>/` | [`index.astro`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/index.astro) | The latest release of a benchmark: leaderboard, charts, area atlas, method, run and cite |
+| `/benchmarks/<id>/<version>/` | [`[version].astro`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/%5Bversion%5D.astro) | An older release; for the latest release, a redirect to `/benchmarks/<id>/` |
+| `/benchmarks/<id>/<version>/results.csv`, `results.json` | [`results.csv.ts`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/%5Bversion%5D/results.csv.ts), [`results.json.ts`](../../web/src/pages/benchmarks/%5Bbenchmark%5D/%5Bversion%5D/results.json.ts) | Downloads; they always stay at the versioned path |
+| `/benchmarks/1779-ie-me/1.0.0/` | [`astro.config.mjs`](../../web/astro.config.mjs) | Redirect from the ID used before the rename |
+
+Both release routes render [`ReleasePage.astro`](../../web/src/components/ReleasePage.astro). `latestReleases()`, `benchmarkPath()` and `dataPath()` in [`catalog.ts`](../../web/src/lib/catalog.ts) decide which URL a release lives at.
+
+[`Leaderboard.astro`](../../web/src/components/Leaderboard.astro) groups results by protocol and shows a selector when there is more than one; it ranks by the count metric ÷ items when the release declares one. Column headers sort by keyboard or click. The note under the table switches between "Submit a model result", "Score your own run" and "Official evaluator pending" from the catalog's `submission_open` and `evaluation_available`.
+
+[`Charts.astro`](../../web/src/components/Charts.astro) draws rank bars, accuracy against response time, metric dumbbells and latency spread as static SVG from [`viz.ts`](../../web/src/lib/viz.ts) and [`vizData.ts`](../../web/src/lib/vizData.ts), with Wilson intervals from [`stats.ts`](../../web/src/lib/stats.ts). [`AreaAtlas.astro`](../../web/src/components/AreaAtlas.astro) groups the topics into the areas in [`areas.ts`](../../web/src/lib/areas.ts).
+
+Each model keeps one colour across the table, charts and atlas, in result order ([`palette.ts`](../../web/src/lib/palette.ts)); cells are shaded by value on a separate heat ramp. The visual rules are in [`DESIGN.md`](../../DESIGN.md).
+
+## Tests
+
+`npm test` (ranking unit tests), `npm run check` (`astro check`) and `npm run test:browser` (Playwright) are described on [Testing](./testing.mdx#site-tests).
+
+## CI and deployment [#ci]
+
+[`.github/workflows/benchmark.yml`](../../.github/workflows/benchmark.yml) runs on every pull request, on pushes to `main` and on manual dispatch. The `checks` job runs ruff, mypy, pytest, `export-catalog`, `astro check`, the Node tests, the build and the Playwright tests ([Testing](./testing.mdx)). On `main` only, `pages-build` builds with `SITE_URL` and `SITE_BASE` from the Pages configuration and `deploy` publishes `web/dist`.
+
+A maintainer sets **Settings → Pages → Build and deployment → Source → GitHub Actions** once. The README expects the default project URL to be `https://celesnity.github.io/1779-LiveBenchmark/` after the first deployment.
+
+The same build can also be served from Cloud Run: a Cloud Build trigger builds the root `Dockerfile` and deploys it, as described on [Cloud Run deployment](./cloud-run.mdx).

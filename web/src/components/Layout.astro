@@ -1,11 +1,14 @@
 ---
 import '@fontsource/libre-caslon-display'
 import '@fontsource-variable/inter'
+import '@fontsource-variable/jetbrains-mono'
 import '../styles/site.css'
 import { repo, route } from '../lib/catalog'
+import Footer from './Footer.astro'
 
 interface Props { title: string; description: string }
 const { title, description } = Astro.props
+const base = route()
 ---
 <!doctype html>
 <html lang="en">
@@ -14,32 +17,38 @@ const { title, description } = Astro.props
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#071735" />
   <meta name="description" content={description} />
+  <link rel="icon" type="image/png" href={base + 'brand/orbit-ink.png'} />
   <title>{title}</title>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="topbar">
-    <div class="shell nav">
-      <a href={route()} class="brand" aria-label="1779 Live Benchmark home">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <strong>Celesnity</strong><span class="brand-divider"></span><span>1779 Lab</span>
+  <header class="site-header">
+    <div class="frame header-bar">
+      <a href={base} class="lockup" aria-label="1779 Live Benchmark home">
+        <img src={base + 'brand/orbit-white.png'} alt="" width="28" height="28" />
+        <span class="wordmark">Celesnity</span>
+        <span class="lockup-rule" aria-hidden="true"></span>
+        <span class="lockup-sub">1779 Live Benchmark</span>
       </a>
-      <nav aria-label="Main navigation">
-        <a href={route() + '#benchmarks'}>Benchmarks</a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href={base + '#benchmarks'}>Benchmarks</a>
+        <a href={repo + '#quickstart'}>Run a benchmark</a>
+        <a href={repo + '/blob/main/CONTRIBUTING.md'}>Contribute</a>
         <a href={repo}>GitHub</a>
       </nav>
+      <a class="header-cta" href="https://celesnity.com/1779">1779 Lab <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg></a>
     </div>
   </header>
   <main id="main"><slot /></main>
-  <footer class="footer">
-    <div class="shell footer-inner">
-      <div><strong>Celesnity</strong><p>1779 is Celesnity’s research laboratory.</p></div>
-      <nav aria-label="Footer">
-        <a href="https://celesnity.com/1779">About 1779 Lab</a>
-        <a href={repo}>Source code</a>
-        <a href={repo + '/blob/main/CONTRIBUTING.md'}>Contributing</a>
-      </nav>
-    </div>
-  </footer>
+  <Footer />
+  <script>
+    // Links that leave the site open in a new tab; links within it stay in place.
+    document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(link => {
+      if (link.origin !== location.origin && /^https?:$/.test(link.protocol)) {
+        link.target = '_blank'
+        link.rel = 'noopener noreferrer'
+      }
+    })
+  </script>
 </body>
 </html>

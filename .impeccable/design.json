@@ -1,0 +1,640 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T00:00:00+00:00",
+  "title": "Design System: 1779 Live Benchmark",
+  "extensions": {
+    "colorMeta": {
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "#071735",
+        "oklch": "oklch(21.1% 0.063 261.3)",
+        "tonalRamp": [
+          "#050b16",
+          "#182439",
+          "#2d4060",
+          "#4a5e81",
+          "#6b81a6",
+          "#94a5c3",
+          "#c0cbde",
+          "#eaeff6"
+        ]
+      },
+      "night-soft": {
+        "role": "neutral",
+        "displayName": "Night Soft",
+        "canonical": "#0a2048",
+        "oklch": "oklch(25.3% 0.080 261.2)",
+        "tonalRamp": [
+          "#040b19",
+          "#14233f",
+          "#273f69",
+          "#445d8b",
+          "#6581b0",
+          "#90a5cb",
+          "#becbe3",
+          "#e9eff8"
+        ]
+      },
+      "night-raised": {
+        "role": "neutral",
+        "displayName": "Night Raised",
+        "canonical": "#0d2856",
+        "oklch": "oklch(28.6% 0.090 260.4)",
+        "tonalRamp": [
+          "#030b1b",
+          "#112342",
+          "#233f6d",
+          "#3f5d90",
+          "#6181b6",
+          "#8ca6cf",
+          "#bccce6",
+          "#e8eff9"
+        ]
+      },
+      "cobalt": {
+        "role": "primary",
+        "displayName": "Blueprint Cobalt",
+        "canonical": "#174de0",
+        "oklch": "oklch(49.3% 0.229 264.0)",
+        "tonalRamp": [
+          "#000233",
+          "#000e6f",
+          "#0020b3",
+          "#1349dc",
+          "#3571ff",
+          "#6ca0ff",
+          "#a8caff",
+          "#e1efff"
+        ]
+      },
+      "cobalt-ink": {
+        "role": "primary",
+        "displayName": "Deep Cobalt Ink",
+        "canonical": "#1240c0",
+        "oklch": "oklch(43.7% 0.205 264.1)",
+        "tonalRamp": [
+          "#00042f",
+          "#011568",
+          "#032aa7",
+          "#1d4ecf",
+          "#3e75f8",
+          "#73a1ff",
+          "#accaff",
+          "#e2efff"
+        ]
+      },
+      "signal-red": {
+        "role": "secondary",
+        "displayName": "Signal Red",
+        "canonical": "#ff3b30",
+        "oklch": "oklch(65.4% 0.232 28.7)",
+        "tonalRamp": [
+          "#280000",
+          "#5c0000",
+          "#950000",
+          "#bf0000",
+          "#eb201b",
+          "#ff7363",
+          "#ffb1a4",
+          "#ffe5df"
+        ]
+      },
+      "accent-display": {
+        "role": "secondary",
+        "displayName": "Display Red",
+        "canonical": "#e8291f",
+        "oklch": "oklch(60.0% 0.225 29.1)",
+        "tonalRamp": [
+          "#270000",
+          "#5a0000",
+          "#920000",
+          "#bc0000",
+          "#e8291f",
+          "#fc7564",
+          "#ffb2a5",
+          "#ffe5e0"
+        ]
+      },
+      "accent-on-paper": {
+        "role": "secondary",
+        "displayName": "Paper Red",
+        "canonical": "#c4211a",
+        "oklch": "oklch(52.9% 0.198 28.8)",
+        "tonalRamp": [
+          "#250000",
+          "#550000",
+          "#8a0000",
+          "#b30002",
+          "#de3e32",
+          "#f37d6d",
+          "#ffb5aa",
+          "#ffe6e1"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#eceef3",
+        "oklch": "oklch(94.9% 0.007 268.5)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#222428",
+          "#3e4044",
+          "#5c5d62",
+          "#7e8085",
+          "#a3a4a9",
+          "#c8cacf",
+          "#eceef3"
+        ]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Paper Raised",
+        "canonical": "#f7f8fa",
+        "oklch": "oklch(97.9% 0.003 264.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232425",
+          "#3f4041",
+          "#5d5e5f",
+          "#7f8082",
+          "#a4a4a6",
+          "#c9cacc",
+          "#edeef0"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "cell-ground": {
+        "role": "neutral",
+        "displayName": "Cell Ground",
+        "canonical": "#eef1f7",
+        "oklch": "oklch(95.8% 0.009 264.5)",
+        "tonalRamp": [
+          "#eef1f7",
+          "#dbe2f5",
+          "#c8d4f3",
+          "#b5c5f1",
+          "#a2b7ef",
+          "#8fa8ed",
+          "#7c9aeb",
+          "#698be9"
+        ],
+        "note": "Ramp is the shipped heat scale: cobalt mixed into cell ground from 0% to the 62% ceiling (light to dark)."
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Navy Ink",
+        "canonical": "#071735",
+        "oklch": "oklch(21.1% 0.063 261.3)",
+        "tonalRamp": [
+          "#050b16",
+          "#182439",
+          "#2d4060",
+          "#4a5e81",
+          "#6b81a6",
+          "#94a5c3",
+          "#c0cbde",
+          "#eaeff6"
+        ]
+      },
+      "prose-ink": {
+        "role": "neutral",
+        "displayName": "Prose Ink",
+        "canonical": "#1d2940",
+        "oklch": "oklch(28.2% 0.046 262.7)",
+        "tonalRamp": [
+          "#070b13",
+          "#1c2434",
+          "#334058",
+          "#505e78",
+          "#72819c",
+          "#99a5bb",
+          "#c3cbd8",
+          "#eceff4"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#545b6b",
+        "oklch": "oklch(47.1% 0.027 266.6)",
+        "tonalRamp": [
+          "#090b10",
+          "#20242e",
+          "#39404e",
+          "#565e6e",
+          "#798091",
+          "#9fa5b2",
+          "#c7cad3",
+          "#edeef2"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint Slate",
+        "canonical": "#646b7a",
+        "oklch": "oklch(52.7% 0.025 265.6)",
+        "tonalRamp": [
+          "#090b10",
+          "#20242d",
+          "#3a404d",
+          "#575e6c",
+          "#798090",
+          "#9fa5b1",
+          "#c7cad2",
+          "#edeef1"
+        ]
+      },
+      "other-model": {
+        "role": "neutral",
+        "displayName": "Other-Model Grey",
+        "canonical": "#8a93a6",
+        "tonalRamp": [
+          "#0d0f14",
+          "#262a33",
+          "#424855",
+          "#636a7a",
+          "#8a93a6",
+          "#a9b0bf",
+          "#cdd2dc",
+          "#eef0f4"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(7, 23, 53, .16)"
+      },
+      "line-soft": {
+        "role": "neutral",
+        "displayName": "Soft Hairline",
+        "canonical": "rgba(7, 23, 53, .08)"
+      },
+      "line-light": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "canonical": "rgba(247, 248, 250, .24)"
+      },
+      "on-night": {
+        "role": "neutral",
+        "displayName": "On-Night",
+        "canonical": "#f7f8fa",
+        "oklch": "oklch(97.9% 0.003 264.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232425",
+          "#3f4041",
+          "#5d5e5f",
+          "#7f8082",
+          "#a4a4a6",
+          "#c9cacc",
+          "#edeef0"
+        ]
+      },
+      "on-night-muted": {
+        "role": "neutral",
+        "displayName": "On-Night Muted",
+        "canonical": "#b9c3d9",
+        "oklch": "oklch(81.6% 0.033 266.1)",
+        "tonalRamp": [
+          "#080b11",
+          "#1f242f",
+          "#384051",
+          "#555e71",
+          "#778095",
+          "#9da5b5",
+          "#c6cbd5",
+          "#edeef2"
+        ]
+      },
+      "code-text": {
+        "role": "neutral",
+        "displayName": "Code Text",
+        "canonical": "#e7ecf8",
+        "oklch": "oklch(94.3% 0.017 267.8)",
+        "tonalRamp": [
+          "#080b12",
+          "#20242d",
+          "#3c4049",
+          "#595d68",
+          "#7c808b",
+          "#a0a4b0",
+          "#c6cad6",
+          "#e9eefa"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Release title in the night band."
+      },
+      "display-home": {
+        "displayName": "Display Home",
+        "purpose": "Home hero headline."
+      },
+      "display-accent": {
+        "displayName": "Display Accent",
+        "purpose": "One Caslon italic word inside a display or headline."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel headings and model names."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default running text."
+      },
+      "prose": {
+        "displayName": "Prose",
+        "purpose": "Method article body."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Matrix header buttons and controls."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Matrix body and all numbers."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Units, interval text, topic n, footnotes."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Code blocks and inline code."
+      }
+    },
+    "fontSources": [
+      {
+        "family": "Inter Variable",
+        "package": "@fontsource-variable/inter",
+        "license": "web/public/licenses/inter.txt"
+      },
+      {
+        "family": "Libre Caslon Display",
+        "package": "@fontsource/libre-caslon-display",
+        "license": "web/public/licenses/libre-caslon-display.txt"
+      },
+      {
+        "family": "JetBrains Mono Variable",
+        "package": "@fontsource-variable/jetbrains-mono",
+        "license": "web/public/licenses/jetbrains-mono.txt"
+      }
+    ],
+    "shadows": [
+      {
+        "name": "leader-ring",
+        "value": "inset 0 0 0 2px #c4211a",
+        "purpose": "Rank badge of the leading model."
+      },
+      {
+        "name": "best-cell-ring",
+        "value": "inset 0 0 0 1px #071735",
+        "purpose": "Best model in a topic column."
+      },
+      {
+        "name": "pin-rule",
+        "value": "inset -1px 0 rgba(7, 23, 53, .08)",
+        "purpose": "Right edge of the pinned model column."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "House ease: pill lift, row re-sort, area-sheet bar widths."
+      },
+      {
+        "name": "color-change",
+        "value": "0.2s ease",
+        "purpose": "Hover colour and border changes."
+      },
+      {
+        "name": "pill-lift",
+        "value": "translateY(-1px) over 0.25s",
+        "purpose": "Pill hover."
+      },
+      {
+        "name": "row-sort",
+        "value": "380ms FLIP translateY",
+        "purpose": "Rows slide to their new order; skipped under prefers-reduced-motion."
+      },
+      {
+        "name": "sheet-bar",
+        "value": "width 0.38s var(--ease)",
+        "purpose": "Area-sheet bars resize when the metric changes; off under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1240px",
+        "purpose": "Area atlas goes to two columns."
+      },
+      {
+        "name": "stack",
+        "value": "1100px",
+        "purpose": "Split collapses to one column; header nav hides."
+      },
+      {
+        "name": "charts",
+        "value": "960px",
+        "purpose": "Chart panels stack to one column."
+      },
+      {
+        "name": "phone",
+        "value": "720px",
+        "purpose": "Core metrics move behind All metrics; readout becomes screen-reader-only; area atlas goes to one column."
+      }
+    ],
+    "layout": {
+      "frame": "min(1480px, calc(100vw - 48px))",
+      "frameMobile": "calc(100vw - 32px)",
+      "headerHeight": "4.5rem",
+      "railHeight": "3rem",
+      "matrixMinWidth": "86.75rem",
+      "matrixMinWidthAllMetrics": "98.25rem",
+      "proseMax": "40rem",
+      "ledeMax": "40rem",
+      "footnoteMax": "75ch",
+      "heroRankMax": "34rem",
+      "atlasColumns": "3 / 2 below 1240px / 1 below 720px"
+    }
+  },
+  "components": [
+    {
+      "name": "Solid Pill (on night)",
+      "kind": "button",
+      "refersTo": "pill-solid",
+      "description": "Primary CTA in the navy band; fills signal red on hover.",
+      "html": "<div class=\"ds-night\"><a class=\"ds-pill ds-pill-solid\" href=\"#\">Run this benchmark</a></div>",
+      "css": ".ds-night{background:#071735;padding:24px;border-radius:14px}.ds-pill{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0 1.25rem;border:1px solid transparent;border-radius:999px;font:500 .9375rem/1 'Inter Variable',Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap;transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .25s cubic-bezier(0.16,1,0.3,1)}.ds-pill:hover{transform:translateY(-1px)}.ds-pill:active{transform:none}.ds-pill:focus-visible{outline:2px solid #174de0;outline-offset:3px}.ds-pill-solid{background:#f7f8fa;color:#071735}.ds-pill-solid:hover{background:#ff3b30;color:#071735}"
+    },
+    {
+      "name": "Ghost Pill (on night)",
+      "kind": "button",
+      "refersTo": "pill-ghost",
+      "description": "Secondary CTA in the navy band and night sections.",
+      "html": "<div class=\"ds-night\"><a class=\"ds-pill ds-pill-ghost\" href=\"#\">Hugging Face dataset</a></div>",
+      "css": ".ds-night{background:#071735;padding:24px;border-radius:14px}.ds-pill{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.25rem;border:1px solid transparent;border-radius:999px;font:500 .9375rem/1 'Inter Variable',Inter,system-ui,sans-serif;text-decoration:none;transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .25s cubic-bezier(0.16,1,0.3,1)}.ds-pill:hover{transform:translateY(-1px)}.ds-pill:focus-visible{outline:2px solid #174de0;outline-offset:3px}.ds-pill-ghost{border-color:rgba(255,255,255,.58);background:rgba(4,16,44,.62);color:#f7f8fa}.ds-pill-ghost:hover{background:#ff3b30;border-color:#ff3b30;color:#071735}"
+    },
+    {
+      "name": "Ink and Line Pills (on paper)",
+      "kind": "button",
+      "refersTo": "pill-ink",
+      "description": "Paper-side actions: ink for the main action, line for secondary ones like Download CSV.",
+      "html": "<div class=\"ds-row\"><a class=\"ds-pill ds-pill-ink\" href=\"#\">View leaderboard</a><a class=\"ds-pill ds-pill-line\" href=\"#\">Download CSV</a></div>",
+      "css": ".ds-row{display:flex;gap:.625rem;padding:24px;background:#f7f8fa}.ds-pill{display:inline-flex;align-items:center;min-height:2.75rem;padding:0 1.25rem;border:1px solid transparent;border-radius:999px;font:500 .9375rem/1 'Inter Variable',Inter,system-ui,sans-serif;text-decoration:none;transition:background-color .2s ease,border-color .2s ease,transform .25s cubic-bezier(0.16,1,0.3,1)}.ds-pill:hover{transform:translateY(-1px)}.ds-pill:focus-visible{outline:2px solid #174de0;outline-offset:3px}.ds-pill-ink{background:#071735;color:#fff}.ds-pill-ink:hover{background:#174de0}.ds-pill-line{border-color:rgba(7,23,53,.16);background:#fff;color:#071735}.ds-pill-line:hover{border-color:#071735}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "chip",
+      "refersTo": "segmented-option-on",
+      "description": "Pill radiogroup that switches the topic metric.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Topic metric\"><label><input type=\"radio\" name=\"ds-m\" checked><span>Whole questions · numeric</span></label><label><input type=\"radio\" name=\"ds-m\"><span>Answer parts · numeric</span></label></div>",
+      "css": ".ds-seg{display:inline-flex;padding:3px;border:1px solid rgba(7,23,53,.16);border-radius:999px;background:#fff;font-family:'Inter Variable',Inter,system-ui,sans-serif}.ds-seg label{position:relative;cursor:pointer}.ds-seg input{position:absolute;opacity:0;pointer-events:none}.ds-seg span{display:inline-flex;align-items:center;min-height:2.125rem;padding:0 1rem;border-radius:999px;color:#545b6b;font-size:.875rem;transition:background-color .2s ease,color .2s ease}.ds-seg label:hover span{color:#071735}.ds-seg input:checked+span{background:#071735;color:#fff}.ds-seg input:focus-visible+span{outline:2px solid #174de0;outline-offset:2px}"
+    },
+    {
+      "name": "Section Rail",
+      "kind": "nav",
+      "refersTo": "rail-link-current",
+      "description": "Sticky translucent in-page nav under the hero.",
+      "html": "<nav class=\"ds-rail\"><a href=\"#\" aria-current=\"location\">Areas</a><a href=\"#\">Every topic</a><a href=\"#\">Findings</a><a href=\"#\">Method</a><a href=\"#\">Run it</a><a href=\"#\">Cite</a></nav>",
+      "css": ".ds-rail{display:flex;gap:.25rem;align-items:center;min-height:3rem;padding:0 12px;border-bottom:1px solid rgba(7,23,53,.08);background:rgba(247,248,250,.9);backdrop-filter:blur(16px);font-family:'Inter Variable',Inter,system-ui,sans-serif}.ds-rail a{padding:.375rem .75rem;border-radius:999px;color:#545b6b;font-size:.875rem;text-decoration:none;transition:background-color .2s ease,color .2s ease}.ds-rail a:hover{color:#071735;background:#eceef3}.ds-rail a[aria-current]{color:#071735;background:#eceef3;font-weight:500}.ds-rail a:focus-visible{outline:2px solid #174de0;outline-offset:3px}"
+    },
+    {
+      "name": "Rank and Score Cell",
+      "kind": "custom",
+      "refersTo": "rank-badge-leader",
+      "description": "Pinned rank badge (leader gets the paper-red ring) beside the score with its 95% Wilson interval bar.",
+      "html": "<div class=\"ds-score-row\"><span class=\"ds-rank ds-leader\">1</span><div class=\"ds-score\"><div class=\"ds-top\"><strong>55.6%</strong><span>249 / 448</span></div><span class=\"ds-scale\"><i class=\"ds-fill\" style=\"--v:55.6%\"></i><i class=\"ds-ci\" style=\"--lo:51%;--hi:60.1%\"></i></span><span class=\"ds-ci-text\">95% CI 51.0–60.1</span></div><span class=\"ds-rank\">2</span></div>",
+      "css": ".ds-score-row{display:flex;align-items:center;gap:1rem;padding:16px;background:#fff;font-family:'Inter Variable',Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#071735}.ds-rank{display:inline-grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:50%;background:#eceef3;color:#545b6b;font-size:.8125rem;font-weight:600}.ds-rank.ds-leader{background:#fff;color:#071735;box-shadow:inset 0 0 0 2px #c4211a}.ds-score{width:10rem}.ds-top{display:flex;align-items:baseline;justify-content:space-between}.ds-top strong{font-size:1.0625rem;font-weight:600}.ds-top span{color:#545b6b;font-size:.75rem}.ds-scale{position:relative;display:block;height:6px;margin:.4375rem 0 .3125rem;border-radius:3px;background:#eceef3}.ds-fill{position:absolute;inset:0 auto 0 0;width:var(--v);border-radius:3px;background:#174de0}.ds-ci{position:absolute;top:-3px;bottom:-3px;left:var(--lo);width:calc(var(--hi) - var(--lo));border-inline:1.5px solid #071735;background:rgba(7,23,53,.14)}.ds-ci-text{display:block;color:#646b7a;font-size:.6875rem}"
+    },
+    {
+      "name": "Heat Cells with Crosshair",
+      "kind": "custom",
+      "refersTo": "heat-cell",
+      "description": "Topic cells shaded cobalt over cell ground up to 62%; best gets an inset ink ring; hovering dims the rest by ground, not opacity.",
+      "html": "<div class=\"ds-heat-grid\"><span class=\"ds-heat\" style=\"--v:47%\">47</span><span class=\"ds-heat ds-hot ds-best\" style=\"--v:69%\">69</span><span class=\"ds-heat\" style=\"--v:13%\">13</span><span class=\"ds-heat ds-hot\" style=\"--v:71%\">71</span><span class=\"ds-heat ds-none\">–</span><span class=\"ds-heat\" style=\"--v:100%\">100</span></div>",
+      "css": ".ds-heat-grid{display:grid;grid-template-columns:repeat(6,2rem);gap:3px;padding:16px;background:#fff;font-family:'Inter Variable',Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-heat{display:grid;place-items:center;height:3.75rem;border-radius:3px;background:color-mix(in srgb,#174de0 calc(var(--v,0%) * .62),#eef1f7);color:#071735;font-size:.75rem;transition:background-color .15s ease,color .15s ease}.ds-hot{font-weight:600}.ds-best{box-shadow:inset 0 0 0 1px #071735;font-weight:700}.ds-none{background:repeating-linear-gradient(135deg,transparent 0 4px,rgba(7,23,53,.08) 4px 5px),#fff;color:#646b7a}.ds-heat-grid:hover .ds-heat:not(:hover){background:#eef1f7;color:#545b6b;box-shadow:none}"
+    },
+    {
+      "name": "Code Block",
+      "kind": "card",
+      "refersTo": "code-block",
+      "description": "Night-raised CLI block with a labelled header strip and pill Copy button.",
+      "html": "<div class=\"ds-night\"><div class=\"ds-code\"><div class=\"ds-code-head\"><span>Dry run on the dev split</span><button type=\"button\">Copy</button></div><pre><code>uv run --locked --no-dev livebench list</code></pre></div></div>",
+      "css": ".ds-night{background:#071735;padding:24px;border-radius:14px}.ds-code{overflow:hidden;border:1px solid rgba(247,248,250,.24);border-radius:12px;background:#0d2856;color:#e7ecf8}.ds-code-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.375rem .5rem .375rem 1rem;border-bottom:1px solid rgba(247,248,250,.24);color:#b9c3d9;font:.75rem 'Inter Variable',Inter,system-ui,sans-serif}.ds-code-head button{min-height:1.875rem;padding:0 .875rem;border:1px solid rgba(247,248,250,.24);border-radius:999px;background:transparent;color:#f7f8fa;font:inherit;cursor:pointer;transition:background-color .2s ease,border-color .2s ease,color .2s ease}.ds-code-head button:hover{background:#ff3b30;border-color:#ff3b30;color:#071735}.ds-code-head button:focus-visible{outline:2px solid #174de0;outline-offset:3px}.ds-code pre{margin:0;padding:1rem;overflow-x:auto;font:.8125rem/1.65 'JetBrains Mono Variable','SF Mono',Menlo,monospace}"
+    },
+    {
+      "name": "Area Sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "One drawing sheet per area: model bars with the highlighted model in cobalt, a topic heat strip and a flag pill.",
+      "html": "<article class=\"ds-sheet\"><h3>Thermodynamics</h3><p class=\"m\">72 scored questions · 5 topics <span class=\"flag warn\">Weakest area for 3 of 4 models</span></p><ol class=\"bars\"><li class=\"focus\"><span>Model A</span><span class=\"tr\"><i style=\"--w:48%\"></i></span><span>48.2%</span></li><li><span>Model B</span><span class=\"tr\"><i style=\"--w:39%\"></i></span><span>39.0%</span></li></ol><ol class=\"strip\"><li><a href=\"#\" style=\"--v:62%\">62</a></li><li><a href=\"#\" style=\"--v:35%\">35</a></li><li><a href=\"#\" style=\"--v:80%\">80</a></li><li><a href=\"#\" class=\"small\">50</a></li></ol></article>",
+      "css": ".ds-sheet{display:flex;flex-direction:column;max-width:420px;border:1px solid rgba(7,23,53,.16);border-radius:12px;background:#fff;overflow:hidden;color:#071735;font-family:'Inter Variable',Inter,system-ui,sans-serif;}.ds-sheet h3{margin:0;padding:1rem 1.25rem 0;font-size:1.0625rem;font-weight:500;letter-spacing:-.015em}.ds-sheet .m{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .625rem;margin:0;padding:.25rem 1.25rem .875rem;color:#545b6b;font-size:.8125rem;font-variant-numeric:tabular-nums}.ds-sheet .flag{padding:.125rem .5rem;border:1px solid rgba(7,23,53,.16);border-radius:999px;color:#545b6b;font-size:.75rem}.ds-sheet .flag.warn{border-color:#071735;color:#071735;font-weight:500}.ds-sheet .bars{display:grid;gap:.5rem;margin:0;padding:0 1.25rem;list-style:none}.ds-sheet .bars li{display:grid;grid-template-columns:6rem minmax(0,1fr) 3.5rem;align-items:center;gap:.75rem;font-size:.8125rem;color:#545b6b}.ds-sheet .bars li>span:last-child{text-align:right;font-variant-numeric:tabular-nums}.ds-sheet .tr{height:12px;border-radius:0 4px 4px 0;background:#eef1f7}.ds-sheet .tr i{display:block;width:var(--w);height:100%;border-radius:0 4px 4px 0;background:#8a93a6;transition:width .38s cubic-bezier(.16,1,.3,1)}.ds-sheet li.focus{color:#071735;font-weight:600}.ds-sheet li.focus .tr i{background:#174de0}.ds-sheet .strip{display:flex;gap:2px;margin:1rem 1.25rem 1.25rem;padding:0;list-style:none}.ds-sheet .strip li{flex:1}.ds-sheet .strip a{display:grid;place-items:center;height:1.75rem;border-radius:3px;background:color-mix(in srgb,#174de0 calc(var(--v,0%) * .62),#eef1f7);color:#071735;font-size:.75rem;font-variant-numeric:tabular-nums;text-decoration:none;transition:box-shadow .15s ease}.ds-sheet .strip a:hover{box-shadow:inset 0 0 0 1.5px #071735}.ds-sheet .strip a:focus-visible{outline:2px solid #174de0;outline-offset:3px}.ds-sheet .strip a.small{background:#fff;color:#646b7a;box-shadow:inset 0 0 0 1px rgba(7,23,53,.16)}.ds-sheet .tb{display:grid;grid-template-columns:auto auto minmax(0,auto);justify-content:end;margin:auto 0 0 auto;border-top:1px solid #174de0;border-left:1px solid #174de0;border-top-left-radius:4px;color:#1240c0;font-size:.6875rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums}.ds-sheet .tb span{padding:.375rem .625rem;white-space:nowrap}.ds-sheet .tb span+span{border-left:1px solid color-mix(in srgb,#174de0 30%,transparent)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Blueprint Ledger",
+    "overview": "The site is the celesnity.com blueprint world put to work as an instrument. A void band (near-black) carries the claim, the release facts and the actions over a generative particle field, on the home page and on every release page; the ranking starts in the matrix below. Below it, everything is paper, and the paper is where numbers live. The working ground is calm, cool and flat so that the only saturated thing in view is data: cobalt fills, cobalt heat, a cobalt chevron on the sorted column. Red marks rank one: the leader's ring in the matrix is the only red on paper, and on night red sets only the h1's italic word.\n\nDensity is researcher-grade. A release page reads from coarse to fine: a single wide matrix with pinned rank and model columns, a score bar with its interval, three core metrics and every topic as a heat-shaded column, read in one sweep. Type is Inter Variable throughout, light at display sizes with tight negative tracking, regular and semibold in the table, tabular everywhere a number appears. Libre Caslon Display italic is the world's single voice of warmth, used for one word in a heading and nowhere else.\n\nThe system rejects decoration that does not carry measurement: no stat cards, no gradient fills on data, no shadows on paper, no opacity tricks for state.",
+    "keyCharacteristics": [
+      "Navy night band above, cool paper below; night returns only for the CLI and cite sections and the footer.",
+      "Table first: on a release page the first thing under the hero is the ranked matrix, not a summary of it.",
+      "Cobalt is the data colour; red is a locus, never a fill on paper.",
+      "Pills for every control; 14px soft rectangles for every container of data.",
+      "Flat surfaces separated by hairlines at 8% and 16% navy.",
+      "Tabular numerals on every number, from hero facts to heat cells."
+    ],
+    "rules": [
+      {
+        "name": "The Heat Ceiling Rule",
+        "body": "A heat cell is cobalt mixed into cell ground at value × 0.62, so the darkest cell is 62% cobalt and navy ink text on it still passes 5.4:1. Never raise the ceiling, never switch the cell text to white, never use a second hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Marks Rank One Rule",
+        "body": "On paper, red is the matrix leader ring and nothing else (accent-on-paper); chart points, atlas flags and warnings stay ink or cobalt. On night, display red sets the h1's one italic word and nothing else. Signal red exists only as a hover fill on night controls.",
+        "section": "colors"
+      },
+      {
+        "name": "The Cobalt Means Data Rule",
+        "body": "Cobalt is reserved for values, sort state, links, focus and the highlighted model. Do not use it for decoration, section grounds or headings.",
+        "section": "colors"
+      },
+      {
+        "name": "The Highlight Rule",
+        "body": "When one model is picked out, it alone takes cobalt; every other model drops to other-model grey. The highlighted model's name and value go ink 600, the rest stay muted.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number on the site sets in tabular figures: hero facts, matrix, readout, chart labels, chart value lists, mini-board.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Italic Word Rule",
+        "body": "A heading gets at most one Caslon italic word, and a release page has exactly one, in its h1. Caslon never sets a sentence, a label, a number or a paper section headline.",
+        "section": "typography"
+      },
+      {
+        "name": "The Pretty Wrap Rule",
+        "body": "Paragraphs, list items and figcaptions wrap with text-wrap: pretty; headings balance. Footnotes and chart footers hold to 75ch, ledes and prose to 40rem.",
+        "section": "typography"
+      },
+      {
+        "name": "The Inset-Only Rule",
+        "body": "Shadows exist only as zero-blur strokes that mark state or a boundary, always inset. No drop shadows anywhere.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Dim By Ground Rule",
+        "body": "The crosshair steps cells back by swapping their fill to cell ground and their text to muted, never by opacity, so every dimmed value stays legible.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do shade topic cells by mixing cobalt into cell ground at no more than 62%, with navy ink text.",
+      "Do keep red to rank one: paper red (accent-on-paper) for the matrix leader ring on paper; display red for the h1 italic word on night.",
+      "Do dim non-focused cells by swapping to cell ground and muted text.",
+      "Do set every number in tabular figures.",
+      "Do use faint (#646b7a) as the lightest text value on paper, and never on a ground darker than cell ground.",
+      "Do compute and label any interval shown, as the site does with its 95% Wilson intervals.",
+      "Do leave topics with fewer than five questions out of strongest and weakest readouts.",
+      "Do use pills for controls and 12–16px soft rectangles for containers.",
+      "Do draw icons and chevrons as inline SVG strokes.",
+      "Do title a chart with the finding it shows, computed from the data, and name the chart in the subtitle.",
+      "Do give a highlighted model cobalt and drop every other model to other-model grey (#8a93a6)."
+    ],
+    "donts": [
+      "Don't use opacity to dim data, or white text on heat cells.",
+      "Don't put display red or signal red on paper, or use red as a fill for data, a chart point or a warning flag.",
+      "Don't add drop shadows; depth is ground, hairline and inset stroke.",
+      "Don't add stat cards, a separate topic table or a second accent hue beside the matrix.",
+      "Don't set more than one Caslon italic word in a heading, put Caslon in a paper section headline, or set it at body or label size.",
+      "Don't use system fonts for display type; Helvetica Neue is the brand wordmark only."
+    ]
+  }
+}

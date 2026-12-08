@@ -1,0 +1,34 @@
+---
+title: Changelog
+description: What changed in each merged change, newest first.
+---
+
+## 2026-12-08
+
+- Cloud Run deployment for the site: a root `Dockerfile` (catalog, Astro build, nginx), `cloudbuild.yaml` that builds, pushes and deploys the `celesnity-livebench` service on pushes to `main`, and a setup page under Develop. GitHub Pages is unchanged. (#PR)
+
+## 2026-12-06
+
+- Site redesign in the celesnity.com style: the latest release lives at `/benchmarks/<id>/` (its versioned URL redirects there, downloads stay versioned), with charts, an area atlas, one colour per model and a heat ramp by value. (04ea6cb)
+- Docs redesign: the IE/ME pages are a benchmark card under `benchmarks/ie-me/`, with leaderboard numbers checked against `results/`. New testing, troubleshooting and roadmap pages, and decisions in one format. (#4)
+- The docs are Fumadocs now: navigation in `meta.json` files, and Fumadocs components (`Callout`, `Cards`, `Steps`, `Tabs`, `TypeTable`) instead of Mintlify's. Pages that were spread across folders moved into their tab's folder. (#3)
+
+## 2026-12-05
+
+- Technical docs for Plan in `docs/`: benchmark, run, reference and develop pages, decisions and this changelog. The Docs workflow checks on every pull request that `docs/` is valid and that pages whose `sources:` name a changed file were updated (`skip-docs` label to opt out); Claude writes docs in CI only on the `docs-write` label. (#2)
+
+## 2026-12-03
+
+- `livebench eval --judge-model` grades saved runs with a configurable LLM judge (`ieme-report-worked-v1`): whole-question accuracy, a worked score from method agreement and fixed reference steps, and a separate trap diagnostic. (37423ff)
+- `livebench eval --numeric-only` writes `numeric-report.json`, matching the source benchmark's chapter accuracy and latency scripts. (37423ff)
+- `livebench eval --grades-file` imports existing grade counts (`ieme-source-grade-counts-v1`). (37423ff)
+- The site shows "Score your own run"; ranked submissions remain pending the official grading procedure. (37423ff)
+- The benchmark ID is now `1779-ie-me-reasoning-benchmark` (was `1779-ie-me`) on the CLI, in `results/` and in site URLs. (95211c6)
+- The old leaderboard URL `/benchmarks/1779-ie-me/1.0.0/` redirects to the new one. (95211c6)
+- Baseline files keep LF line endings so their pinned checksums hold on every platform. (95211c6)
+
+## 2026-12-02
+
+- First release: the `livebench` CLI (`list`, `fetch`, `run`, `submission`, `export-catalog`, and `eval` with the official evaluator pending) for the 1779 IE/ME Reasoning Benchmark v1.0.0. (#1)
+- Four published baselines on the full 448-question set. (#1)
+- The static Astro leaderboard site and the CI workflow that tests it and deploys it to GitHub Pages. (#1)

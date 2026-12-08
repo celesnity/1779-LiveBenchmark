@@ -1,0 +1,86 @@
+---
+title: Submit a result
+description: How a model result becomes a ranked leaderboard row, and why submissions are not open yet.
+icon: send
+sources: [CONTRIBUTING.md, src/livebench/publication.py, src/livebench/registry.py, .github/pull_request_template.md]
+---
+
+Ranked IE/ME submissions are pending the official grading procedure.
+
+The tooling for them exists and is tested, but the built-in release has `ranked_submissions=False`, so `livebench submission prepare` stops with "Ranked submissions open when an official ranking configuration is available". This page describes the path as [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the code define it, so the process is ready when the procedure is announced. What has to happen first is on the [Roadmap](../research/roadmap.mdx).
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant CLI as livebench
+  participant Hub as Public artifact repo
+  participant PR as Pull request
+  participant CI
+  You->>CLI: run (full split) and eval (official procedure)
+  You->>Hub: publish responses.jsonl and evaluation.json
+  You->>CLI: submission prepare with commit-pinned URLs
+  CLI-->>You: results/.../submissions/<id>.json
+  You->>PR: summary JSON and evidence links
+  CI->>CI: submission validate (offline)
+  Note over PR: Maintainers download the evidence and run verify-evidence
+```
+
+## Eligibility
+
+- The run covers the full, pinned 448-question `full` split. `dev` and `eval` runs cannot be submitted.
+- The evaluation uses an approved protocol and evaluator version for the release. Baselines stay in `ieme-published`; a submission cannot use that protocol.
+- The model input contains only the benchmark prompt: no reference answers, earlier responses or verification context.
+- Record the model identifier and version, provider and generation settings. They are part of `run.json`.
+
+## Steps
+
+<Steps>
+  <Step>
+    ### Run and grade
+
+    Complete the full run ([Quickstart](./quickstart.mdx)) and grade it with the official procedure once announced. Check that all 448 responses and grades are present.
+  </Step>
+  <Step>
+    ### Publish the evidence
+
+    Put `responses.jsonl` and `evaluation.json` in a public Hugging Face repository or on raw GitHub, linked at a full 40-character commit SHA. Review both files for private content first: the runner saves the worked answer and token usage.
+  </Step>
+  <Step>
+    ### Prepare the summary
+
+    ```bash
+    uv run --locked livebench submission prepare \
+      --run-dir runs/MY-RUN \
+      --out results/1779-ie-me-reasoning-benchmark/1.0.0/full/submissions \
+      --name 'My model' --provider 'My provider' \
+      --responses-url "$COMMIT_PINNED_RESPONSES_URL" \
+      --grades-url "$COMMIT_PINNED_GRADES_URL"
+    uv run --locked livebench submission validate
+    ```
+    `prepare` checks the run against the release, recomputes the checksums of both files and writes `<id>.json`. The ID is `run-` followed by the first 24 hex characters of a SHA-256 over the protocol and the run settings, so distinct configurations get distinct rows and a corrected run with the same configuration and protocol replaces its own summary.
+  </Step>
+  <Step>
+    ### Open the pull request
+
+    Open a PR to `main` with the summary JSON and the evidence links, and fill in the "Ranked result submissions" section of the PR template. Keep the large files in their artifact repository.
+  </Step>
+</Steps>
+
+## What is checked
+
+| Check | Where |
+| --- | --- |
+| Evidence URLs are HTTPS on `huggingface.co` or `raw.githubusercontent.com`, pinned to a 40-character commit, with no credentials, query or fragment | `check_evidence` in [`publication.py`](../../src/livebench/publication.py) |
+| Selection matches the ranking split; `whole` equals `fully-correct` ÷ 448 × 100 within 0.051 | `check_result`, [`metrics.py`](../../src/livebench/metrics.py) |
+| `model` matches the model ID in the run settings; result ID matches the settings hash; run timestamp has a time zone | `check_result` |
+| The file sits at `results/<benchmark>/<version>/<split>/submissions/<id>.json` | `read_results` |
+| Downloaded evidence matches the summary checksums, metrics and topics, and covers exactly the 448 questions | `submission verify-evidence` |
+
+CI validates the committed summaries offline: `pytest` and `export-catalog` both read every file under `results/` with the same checks as `submission validate`. Maintainers download the referenced files and run the evidence check:
+
+```bash
+uv run --locked livebench submission verify-evidence PATH_TO_SUMMARY \
+  --responses PATH_TO_RESPONSES --grades PATH_TO_EVALUATION
+```
+
+Merged summaries appear on the site with the next Pages deployment.

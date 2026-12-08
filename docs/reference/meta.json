@@ -1,0 +1,10 @@
+{
+  "title": "Reference",
+  "root": true,
+  "pages": [
+    "---Reference---",
+    "cli",
+    "report-format",
+    "config"
+  ]
+}

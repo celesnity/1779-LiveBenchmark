@@ -1,0 +1,12 @@
+{
+  "title": "IE/ME Reasoning Benchmark",
+  "description": "448 industrial and manufacturing engineering questions, scored on whole questions",
+  "icon": "target",
+  "defaultOpen": true,
+  "pages": [
+    "overview",
+    "dataset",
+    "scoring",
+    "leaderboard"
+  ]
+}
