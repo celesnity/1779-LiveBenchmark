@@ -1,0 +1,81 @@
+# Celesnity docs -> Paperclip Project Pages sync (`docs-paperclip-sync`).
+# Runs ALONGSIDE `.github/workflows/docs.yml` (`docs-sync` stays unchanged).
+#
+# Copy `.github/workflows/docs-paperclip-sync.yml` and `.github/docs/docs_paperclip_sync.py`
+# into a repository that has `docs/meta.json`.
+#
+# Preview lists source paths and destination IDs, never page titles or bodies.
+# Review title-only-adoption before taking ownership of an unmarked page.
+# possible-human-edit means the destination body no longer matches its stamp:
+# an update can overwrite it; unchanged preserves it; archive changes the title only.
+# title-differs can be either a Git rename or a destination edit (no title baseline).
+# These flags inform review, not an apply lock. Leave PAPERCLIP_SYNC_APPLY unset to preview.
+#
+# Repository settings -> Secrets and variables -> Actions:
+#   secrets:
+#     PAPERCLIP_API_KEY         Paperclip named Board API key (`npx paperclipai token board create`)
+#   variables:
+#     PAPERCLIP_URL             https://paperclip.celesnity.com
+#     PAPERCLIP_PROJECT_ID      Paperclip project UUID (e.g. 71467ed1-1201-44a0-a344-4a21ee7c239a for 1779 · Lab)
+#     PAPERCLIP_PROJECT_SLUG    Optional UI slug (e.g. 1779-lab-71467ed1 or minderos)
+#     PAPERCLIP_COMPANY_PREFIX  Optional org prefix (default: CEL)
+#     PAPERCLIP_PARENT_PAGE_ID  Optional parent page UUID
+
+name: Docs Paperclip Sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs-paperclip-sync.yml"
+      - ".github/docs/docs_paperclip_sync.py"
+  workflow_dispatch:
+
+env:
+  DOCS_DIR: docs
+  SYNC_SCRIPT: .github/docs/docs_paperclip_sync.py
+
+jobs:
+  docs-paperclip-sync:
+    name: Show the docs on Paperclip
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: docs-paperclip-sync
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Sync docs folder to Paperclip Pages
+        env:
+          PAPERCLIP_API_KEY: ${{ secrets.PAPERCLIP_API_KEY }}
+          PAPERCLIP_URL: ${{ vars.PAPERCLIP_URL || 'https://paperclip.celesnity.com' }}
+          PAPERCLIP_PROJECT_ID: ${{ vars.PAPERCLIP_PROJECT_ID }}
+          PAPERCLIP_PROJECT_SLUG: ${{ vars.PAPERCLIP_PROJECT_SLUG }}
+          PAPERCLIP_COMPANY_PREFIX: ${{ vars.PAPERCLIP_COMPANY_PREFIX || 'CEL' }}
+          PAPERCLIP_PARENT_PAGE_ID: ${{ vars.PAPERCLIP_PARENT_PAGE_ID }}
+          PAPERCLIP_SYNC_APPLY: ${{ vars.PAPERCLIP_SYNC_APPLY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags=(--dry-run)
+          if [[ "$PAPERCLIP_SYNC_APPLY" == "true" ]]; then
+            flags=()
+          else
+            echo 'Preview only: no Paperclip pages will be changed.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -z "$PAPERCLIP_API_KEY" ] || [ -z "$PAPERCLIP_PROJECT_ID" ]; then
+            echo "::error::Set PAPERCLIP_API_KEY and PAPERCLIP_PROJECT_ID before running the sync."
+            exit 2
+          fi
+          if [ ! -f "$DOCS_DIR/meta.json" ]; then
+            echo "::notice::No $DOCS_DIR/meta.json yet."
+            exit 0
+          fi
+          python3 "$SYNC_SCRIPT" "$DOCS_DIR" "${flags[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref "$GITHUB_SHA" \
+            --json-output "$RUNNER_TEMP/paperclip-sync.json" | tee -a "$GITHUB_STEP_SUMMARY"
